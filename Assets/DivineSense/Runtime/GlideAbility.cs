@@ -23,9 +23,15 @@ namespace DivineSense
         // The final physics step still moves the player after the timer reaches zero.
         internal bool DashedThisStep => dashDistance > 0f && (Dashing || finishUpwardDash);
 
-        public float Limit(PlayerContext player, float velocity) =>
-            player.EquippedLoadout.MovementKind == MovementKind.Touch && player.Input.Held && velocity < 0
-                ? Mathf.Max(velocity, -player.Settings.GlideSpeed) : velocity;
+        public float Limit(PlayerContext player, float velocity)
+        {
+            if (player.EquippedLoadout.MovementKind != MovementKind.Touch || !player.Input.Held || velocity >= 0f)
+                return velocity;
+
+            // Physics adds gravity after the motor runs, so set the cap for the resulting fall speed.
+            float gravityStep = Physics2D.gravity.y * player.Motor.Body.gravityScale * Time.fixedDeltaTime;
+            return Mathf.Max(velocity, -player.Settings.GlideSpeed - gravityStep);
+        }
 
         public void ApplyMotion(PlayerContext player, ref Vector2 velocity, bool grounded, bool released)
         {

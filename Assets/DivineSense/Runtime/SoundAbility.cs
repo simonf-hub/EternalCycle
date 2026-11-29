@@ -19,11 +19,10 @@ namespace DivineSense
             Vector2 origin = p.Endpoint;
             float radius = p.Settings.SoundRadius;
             ShowWave(origin, radius);
-            foreach (var platform in FindObjectsByType<MicroSense.BreakablePlatform>(FindObjectsSortMode.None))
+            foreach (var platform in FindObjectsByType<MicroSense.SensePlatform>(FindObjectsSortMode.None))
             {
-                var collider = platform.GetComponent<Collider2D>();
-                if (!platform.IsBroken && collider && Vector2.Distance(origin, collider.ClosestPoint(origin)) <= radius)
-                    platform.Break();
+                if (platform.Exists && platform.IsWithinRange(origin, radius))
+                    platform.SetExists(false);
             }
 
             var target = p.Registry.Opponent(p);

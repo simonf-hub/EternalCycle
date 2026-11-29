@@ -557,7 +557,7 @@ GameObject:
   m_Component:
   - component: {fileID: 309398490}
   m_Layer: 0
-  m_Name: Mortal 1 start
+  m_Name: Ambro start
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -762,7 +762,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 872976242759739467, guid: 762a2ada5df0a4edea8640e73bd38f5e, type: 3}
       propertyPath: m_Name
-      value: Angel
+      value: Ambro
       objectReference: {fileID: 0}
     - target: {fileID: 1876424922647868750, guid: 762a2ada5df0a4edea8640e73bd38f5e, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1716,19 +1716,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 3444501329900663217, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
       propertyPath: m_Name
-      value: Lower Sound wall
-      objectReference: {fileID: 0}
-    - target: {fileID: 6207116778749682654, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
-      propertyPath: m_Color.b
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 6207116778749682654, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
-      propertyPath: m_Color.g
-      value: 0.83
-      objectReference: {fileID: 0}
-    - target: {fileID: 6207116778749682654, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
-      propertyPath: m_Color.r
-      value: 0.44
+      value: Lower sense wall
       objectReference: {fileID: 0}
     - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
       propertyPath: m_LocalScale.y
@@ -1792,9 +1780,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d01905c1ef9184e58a03f966c25ca9eb, type: 3}
+  m_Script: {fileID: 11500000, guid: 9e313db7ecc746769c3c60a2b2de3c0e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MicroSense.BreakablePlatform
+  m_EditorClassIdentifier: Assembly-CSharp::MicroSense.SensePlatform
 --- !u!1 &998913619
 GameObject:
   m_ObjectHideFlags: 0
@@ -2067,7 +2055,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2530177871843478431, guid: b568e1b527d0543efa3414f3b8f5a202, type: 3}
       propertyPath: m_Name
-      value: Second hidden step
+      value: Second sense step
       objectReference: {fileID: 0}
     - target: {fileID: 6079801456859848288, guid: b568e1b527d0543efa3414f3b8f5a202, type: 3}
       propertyPath: m_LocalScale.x
@@ -2135,9 +2123,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 46772f50125bc4c868c2ebc4128e94cb, type: 3}
+  m_Script: {fileID: 11500000, guid: 9e313db7ecc746769c3c60a2b2de3c0e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MicroSense.HiddenPlatform
+  m_EditorClassIdentifier: Assembly-CSharp::MicroSense.SensePlatform
 --- !u!1001 &1281102685
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2148,7 +2136,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 4528476025422784905, guid: 953af0b3a89f94c2c9603f210f7ab894, type: 3}
       propertyPath: m_Name
-      value: Devil
+      value: Sia
       objectReference: {fileID: 0}
     - target: {fileID: 6582755912445195156, guid: 953af0b3a89f94c2c9603f210f7ab894, type: 3}
       propertyPath: m_LocalPosition.x
@@ -3123,7 +3111,6 @@ MonoBehaviour:
   Settings: {fileID: 11400000, guid: 536ede43b5ce5440782b3b60eca2487b, type: 2}
   Registry: {fileID: 1612598373}
   World: {fileID: 1612598375}
-  Swap: {fileID: 0}
 --- !u!114 &1612598375
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3167,35 +3154,35 @@ MonoBehaviour:
   Session: {fileID: 1612598374}
   Setup: {fileID: 1612598376}
   Title: "Level 2 \xB7 Athena's Trial"
-  AngelStart: {fileID: 309398490}
-  DevilStart: {fileID: 2023985713}
+  AmbroStart: {fileID: 309398490}
+  SiaStart: {fileID: 2023985713}
   Exit: {fileID: 1521377469}
   Checkpoints:
   - Zone: {fileID: 1796202848}
-    AngelSpawn: {fileID: 1796202847}
-    DevilSpawn: {fileID: 1796202846}
+    AmbroSpawn: {fileID: 1796202847}
+    SiaSpawn: {fileID: 1796202846}
   - Zone: {fileID: 2027146578}
-    AngelSpawn: {fileID: 2027146577}
-    DevilSpawn: {fileID: 2027146576}
+    AmbroSpawn: {fileID: 2027146577}
+    SiaSpawn: {fileID: 2027146576}
   - Zone: {fileID: 1544637263}
-    AngelSpawn: {fileID: 1544637262}
-    DevilSpawn: {fileID: 1544637261}
+    AmbroSpawn: {fileID: 1544637262}
+    SiaSpawn: {fileID: 1544637261}
   Lessons:
   - Zone: {fileID: 1844629492}
     Title: Cross the first gap
-    Instructions: Reveal the hidden steps with Sight. Move to the revealed edge and cast again if the next step is out of range.
+    Instructions: Make the faint steps solid with Sight. Move to the edge and cast again if the next step is out of range.
   - Zone: {fileID: 2125985040}
     Title: Clear the lower gallery
-    Instructions: Mortal 2 can break the cracked wall with Sound. Give your partner room, since the same cast can knock them back.
+    Instructions: Sia can use Sound to make the wall fade and pass through it. Give your partner room, since the same cast can knock them back.
   - Zone: {fileID: 869921364}
     Title: Open gate I
     Instructions: Take different paths. Stand on the upper and lower plates at the same time to open the gate.
   - Zone: {fileID: 545319683}
     Title: Ascend together
-    Instructions: Use Sight from the edge and again from the revealed steps. Save a jump or glide for the last rise.
+    Instructions: Use Sight from the edge and again from the solid steps. Save a jump or glide for the last rise.
   - Zone: {fileID: 1575827000}
     Title: Clear the upper gallery
-    Instructions: Use Sound to break the second wall, then climb up to the last pair of plates.
+    Instructions: Use Sound to make the second wall passable, then climb up to the last pair of plates.
   - Zone: {fileID: 717059985}
     Title: Open gate II
     Instructions: One mortal climbs to the balcony while the other takes the floor route. Stand on both plates together.
@@ -3421,7 +3408,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2530177871843478431, guid: b568e1b527d0543efa3414f3b8f5a202, type: 3}
       propertyPath: m_Name
-      value: HiddenPlatform
+      value: SensePlatform
       objectReference: {fileID: 0}
     - target: {fileID: 6079801456859848288, guid: b568e1b527d0543efa3414f3b8f5a202, type: 3}
       propertyPath: m_LocalScale.x
@@ -3660,7 +3647,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2530177871843478431, guid: b568e1b527d0543efa3414f3b8f5a202, type: 3}
       propertyPath: m_Name
-      value: Fourth hidden step
+      value: Fourth sense step
       objectReference: {fileID: 0}
     - target: {fileID: 6079801456859848288, guid: b568e1b527d0543efa3414f3b8f5a202, type: 3}
       propertyPath: m_LocalScale.x
@@ -3728,9 +3715,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 46772f50125bc4c868c2ebc4128e94cb, type: 3}
+  m_Script: {fileID: 11500000, guid: 9e313db7ecc746769c3c60a2b2de3c0e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MicroSense.HiddenPlatform
+  m_EditorClassIdentifier: Assembly-CSharp::MicroSense.SensePlatform
 --- !u!1001 &1796202844
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3896,7 +3883,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2530177871843478431, guid: b568e1b527d0543efa3414f3b8f5a202, type: 3}
       propertyPath: m_Name
-      value: First hidden step
+      value: First sense step
       objectReference: {fileID: 0}
     - target: {fileID: 6079801456859848288, guid: b568e1b527d0543efa3414f3b8f5a202, type: 3}
       propertyPath: m_LocalScale.x
@@ -3964,9 +3951,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 46772f50125bc4c868c2ebc4128e94cb, type: 3}
+  m_Script: {fileID: 11500000, guid: 9e313db7ecc746769c3c60a2b2de3c0e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MicroSense.HiddenPlatform
+  m_EditorClassIdentifier: Assembly-CSharp::MicroSense.SensePlatform
 --- !u!1 &1913400137
 GameObject:
   m_ObjectHideFlags: 0
@@ -4143,19 +4130,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 3444501329900663217, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
       propertyPath: m_Name
-      value: Upper Sound wall
-      objectReference: {fileID: 0}
-    - target: {fileID: 6207116778749682654, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
-      propertyPath: m_Color.b
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 6207116778749682654, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
-      propertyPath: m_Color.g
-      value: 0.83
-      objectReference: {fileID: 0}
-    - target: {fileID: 6207116778749682654, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
-      propertyPath: m_Color.r
-      value: 0.44
+      value: Upper sense wall
       objectReference: {fileID: 0}
     - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
       propertyPath: m_LocalScale.y
@@ -4219,9 +4194,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d01905c1ef9184e58a03f966c25ca9eb, type: 3}
+  m_Script: {fileID: 11500000, guid: 9e313db7ecc746769c3c60a2b2de3c0e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MicroSense.BreakablePlatform
+  m_EditorClassIdentifier: Assembly-CSharp::MicroSense.SensePlatform
 --- !u!1 &2023985712
 GameObject:
   m_ObjectHideFlags: 0
@@ -4232,7 +4207,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2023985713}
   m_Layer: 0
-  m_Name: Mortal 2 start
+  m_Name: Sia start
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4410,7 +4385,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2530177871843478431, guid: b568e1b527d0543efa3414f3b8f5a202, type: 3}
       propertyPath: m_Name
-      value: Third hidden step
+      value: Third sense step
       objectReference: {fileID: 0}
     - target: {fileID: 6079801456859848288, guid: b568e1b527d0543efa3414f3b8f5a202, type: 3}
       propertyPath: m_LocalScale.x
@@ -4478,9 +4453,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 46772f50125bc4c868c2ebc4128e94cb, type: 3}
+  m_Script: {fileID: 11500000, guid: 9e313db7ecc746769c3c60a2b2de3c0e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MicroSense.HiddenPlatform
+  m_EditorClassIdentifier: Assembly-CSharp::MicroSense.SensePlatform
 --- !u!1 &2125985038
 GameObject:
   m_ObjectHideFlags: 0

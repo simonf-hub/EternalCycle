@@ -3,14 +3,17 @@ using UnityEngine.Serialization;
 namespace DivineSense {
 [CreateAssetMenu(menuName="Divine-Sense/Game Settings")]
 public sealed class GameSettings : ScriptableObject {
- public float RoundDuration=180, GodInterval=5, RespawnDuration=3;
+ public float RoundDuration=180, RespawnDuration=3;
+ [Min(.1f), Tooltip("Seconds between arena blessings.")] public float GodInterval=20;
  [Min(.1f)] public float SceneFlipInterval=16;
  public int FollowerPickupValue=100, StartingFollowers=0;
  [Range(0,1)] public float DeathLossFraction=.2f;
  public float SightDuration=1.5f, SightCooldown=8, SoundCooldown=4;
- public float GrowthDuration=3, AbilitySwapDuration=3, ReverseControlsDuration=3;
+ public float GrowthDuration=3, ReverseControlsDuration=3;
  public float SightRadius=7, SoundRadius=4, SoundImpulse=16;
- public float MoveSpeed=6, JumpSpeed=12, Gravity=3, GlideSpeed=.5f, KnockbackDecay=6;
+ public float MoveSpeed=6, JumpSpeed=12, Gravity=3, KnockbackDecay=6;
+ [Min(.01f), Tooltip("Maximum descent speed in world units per second while gliding.")]
+ public float GlideSpeed=.2f;
  [Header("Glide release dash")]
  [Tooltip("Minimum upward distance travelled when releasing an active glide.")]
  [Min(0)] public float GlideDashDistance=1.5f;
@@ -42,8 +45,7 @@ public sealed class GameSettings : ScriptableObject {
  [Min(.1f)] public float HomingBombSpeed=7, HomingBombLifetime=6;
  public HomingBomb HomingBombPrefab;
 
- public int GodPickupCount=1;
- public float BoundaryMargin=0, CullMargin=4, PickupSpawnInset=1;
+ public float BoundaryMargin=0, CullMargin=4;
  public SceneMode InitialSceneMode=SceneMode.Heaven;
  public Sprite PlatformSprite, CircleSprite;
  public GameObject PlatformPrefab, CrumblePrefab, GodPickupPrefab;

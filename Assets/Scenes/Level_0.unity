@@ -185,84 +185,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 139458993582908682, guid: 68eca5a3b55e0473f86e066deacc5f4a, type: 3}
   m_PrefabInstance: {fileID: 38680610}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &128107213
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 1043239595}
-    m_Modifications:
-    - target: {fileID: 3444501329900663217, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
-      propertyPath: m_Name
-      value: Sound wall
-      objectReference: {fileID: 0}
-    - target: {fileID: 6207116778749682654, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
-      propertyPath: m_Color.b
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 6207116778749682654, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
-      propertyPath: m_Color.g
-      value: 0.83
-      objectReference: {fileID: 0}
-    - target: {fileID: 6207116778749682654, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
-      propertyPath: m_Color.r
-      value: 0.44
-      objectReference: {fileID: 0}
-    - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 7.1434994
-      objectReference: {fileID: 0}
-    - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 21.1
-      objectReference: {fileID: 0}
-    - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 2.8718
-      objectReference: {fileID: 0}
-    - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
---- !u!4 &128107214 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
-  m_PrefabInstance: {fileID: 128107213}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &190175575
 GameObject:
   m_ObjectHideFlags: 0
@@ -351,7 +273,7 @@ GameObject:
   m_Component:
   - component: {fileID: 211415084}
   m_Layer: 0
-  m_Name: Mortal 2 start
+  m_Name: Sia start
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -671,7 +593,7 @@ MonoBehaviour:
   Settings: {fileID: 11400000, guid: 536ede43b5ce5440782b3b60eca2487b, type: 2}
   Registry: {fileID: 545319684}
   World: {fileID: 545319683}
-  Swap: {fileID: 0}
+  crumbleDelayOverride: 0
 --- !u!114 &545319683
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -687,6 +609,7 @@ MonoBehaviour:
   Session: {fileID: 545319682}
   Camera: {fileID: 1575826999}
   Backdrop: {fileID: 0}
+  upwardScrollMode: 1
 --- !u!114 &545319684
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -730,29 +653,29 @@ MonoBehaviour:
   Session: {fileID: 545319682}
   Setup: {fileID: 545319685}
   Title: "Level 0 \xB7 First Steps"
-  AngelStart: {fileID: 869921363}
-  DevilStart: {fileID: 211415084}
+  AmbroStart: {fileID: 869921363}
+  SiaStart: {fileID: 211415084}
   Exit: {fileID: 796666422}
   Checkpoints:
   - Zone: {fileID: 1521377471}
-    AngelSpawn: {fileID: 1521377470}
-    DevilSpawn: {fileID: 1521377469}
+    AmbroSpawn: {fileID: 1521377470}
+    SiaSpawn: {fileID: 1521377469}
   - Zone: {fileID: 1748605952}
-    AngelSpawn: {fileID: 1748605951}
-    DevilSpawn: {fileID: 1748605950}
+    AmbroSpawn: {fileID: 1748605951}
+    SiaSpawn: {fileID: 1748605950}
   Lessons:
   - Zone: {fileID: 259988255}
     Title: Move and jump
-    Instructions: "Use the left stick to move and A to jump. On keyboard, Mortal 1 uses A/D and W, and Mortal 2 uses \u2190/\u2192 and \u2191."
+    Instructions: "Use the left stick to move and A to jump. On keyboard, Ambro uses A/D and W, and Sia uses \u2190/\u2192 and \u2191."
   - Zone: {fileID: 823139854}
-    Title: "Mortal 1 \xB7 Sight"
-    Instructions: Jump the gap or press B nearby to reveal a bridge. Sight also hides your partner for 1.5 seconds. Keyboard cast is S.
+    Title: "Ambro \xB7 Sight"
+    Instructions: Jump the gap or press B nearby to make the faint bridge solid. Sight also hides your partner for 1.5 seconds. Keyboard cast is S.
   - Zone: {fileID: 1875093622}
-    Title: "Mortal 2 \xB7 Sound"
-    Instructions: "Jump over the cracked wall or press B nearby to break it. Sound also knocks your partner away. Keyboard cast is \u2193."
+    Title: "Sia \xB7 Sound"
+    Instructions: "Jump over the wall or press B nearby to make it fade so you can pass through. Sound also knocks your partner away. Keyboard cast is \u2193."
   - Zone: {fileID: 190175577}
     Title: "Athena\u2019s Position"
-    Instructions: Touch the gift to swap positions with your partner. Try it while standing apart. It also swaps respawn markers when they are in use.
+    Instructions: Touch the gift to start a one-second warning. You can still move. When the particles flash, you swap positions with your partner.
   - Zone: {fileID: 985437736}
     Title: "Zeus\u2019s Agility"
     Instructions: "For 3 seconds you are 1.5\xD7 larger, jump 50% higher and move at 65% speed. Try reaching the high practice ledge. Sight and Sound cannot affect you."
@@ -764,7 +687,7 @@ MonoBehaviour:
     Instructions: The gift launches a homing bomb toward your partner. A hit stuns them for 3 seconds.
   - Zone: {fileID: 1288453492}
     Title: Reach the exit together
-    Instructions: Mortal 1 can hold A while falling to glide and release to dash upward. Mortal 2 can jump again in midair or double-tap a direction to dash.
+    Instructions: Ambro can hold A while falling to glide and release to dash upward. Sia can jump again in midair or double-tap a direction to dash.
   RequiredReveals: []
   RequiredBreaks: []
   RequiredGifts: []
@@ -962,7 +885,7 @@ GameObject:
   - component: {fileID: 823139853}
   - component: {fileID: 823139854}
   m_Layer: 0
-  m_Name: "Hint \xB7 Mortal 1 \xB7 Sight"
+  m_Name: "Hint \xB7 Ambro \xB7 Sight"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1117,7 +1040,7 @@ GameObject:
   m_Component:
   - component: {fileID: 869921363}
   m_Layer: 0
-  m_Name: Mortal 1 start
+  m_Name: Ambro start
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1449,7 +1372,6 @@ Transform:
   m_Children:
   - {fileID: 2099896461}
   - {fileID: 1782205278}
-  - {fileID: 128107214}
   - {fileID: 823139853}
   - {fileID: 1875093621}
   m_Father: {fileID: 1640532134}
@@ -1516,6 +1438,71 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 5315382448725794677, guid: 66af2dab3de034c0a8d3618ebafff7d5, type: 3}
   m_PrefabInstance: {fileID: 1064640555}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1122494145
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 3444501329900663217, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
+      propertyPath: m_Name
+      value: SenseWall
+      objectReference: {fileID: 0}
+    - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.4893
+      objectReference: {fileID: 0}
+    - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 9.045731
+      objectReference: {fileID: 0}
+    - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 19.73
+      objectReference: {fileID: 0}
+    - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 3.9028
+      objectReference: {fileID: 0}
+    - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7947830347993031418, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 59a5c20038d13492fbbc4840cc290f8d, type: 3}
 --- !u!1 &1218576777
 GameObject:
   m_ObjectHideFlags: 0
@@ -2026,7 +2013,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 872976242759739467, guid: 762a2ada5df0a4edea8640e73bd38f5e, type: 3}
       propertyPath: m_Name
-      value: Angel
+      value: Ambro
       objectReference: {fileID: 0}
     - target: {fileID: 1876424922647868750, guid: 762a2ada5df0a4edea8640e73bd38f5e, type: 3}
       propertyPath: m_LocalPosition.x
@@ -2630,7 +2617,7 @@ GameObject:
   - component: {fileID: 1875093621}
   - component: {fileID: 1875093622}
   m_Layer: 0
-  m_Name: "Hint \xB7 Mortal 2 \xB7 Sound"
+  m_Name: "Hint \xB7 Sia \xB7 Sound"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2870,7 +2857,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 4528476025422784905, guid: 953af0b3a89f94c2c9603f210f7ab894, type: 3}
       propertyPath: m_Name
-      value: Devil
+      value: Sia
       objectReference: {fileID: 0}
     - target: {fileID: 6582755912445195156, guid: 953af0b3a89f94c2c9603f210f7ab894, type: 3}
       propertyPath: m_LocalPosition.x
@@ -3021,7 +3008,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2530177871843478431, guid: b568e1b527d0543efa3414f3b8f5a202, type: 3}
       propertyPath: m_Name
-      value: Sight bridge
+      value: Sense bridge
       objectReference: {fileID: 0}
     - target: {fileID: 6079801456859848288, guid: b568e1b527d0543efa3414f3b8f5a202, type: 3}
       propertyPath: m_LocalScale.x
@@ -3090,3 +3077,4 @@ SceneRoots:
   - {fileID: 717059984}
   - {fileID: 1640532134}
   - {fileID: 1398222788}
+  - {fileID: 1122494145}

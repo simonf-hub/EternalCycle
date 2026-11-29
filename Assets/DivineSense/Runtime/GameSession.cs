@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace DivineSense
 {
-    public enum TrialLevel { Prototype, Tutorial, Arena, Cooperative }
+    public enum TrialLevel { Tutorial = 1, Arena = 2, Cooperative = 3 }
 
     [DefaultExecutionOrder(-200)]
     public sealed class GameSession : MonoBehaviour
@@ -19,14 +19,12 @@ namespace DivineSense
         public GameSettings Settings;
         public PlayerRegistry Registry;
         public SceneModeController World;
-        public AbilitySwapEffect Swap;
         [SerializeField, Min(0f), Tooltip("Seconds from landing to crumble. Zero uses the shared settings.")]
         private float crumbleDelayOverride;
 
         public MatchState State { get; private set; }
         public bool IsPlaying => State == MatchState.Playing;
-        public bool IsPuzzle => Trial == TrialLevel.Tutorial || Trial == TrialLevel.Cooperative
-            || SceneManager.GetActiveScene().name.StartsWith("DivineSense_Puzzle_", StringComparison.Ordinal);
+        public bool IsPuzzle => Trial == TrialLevel.Tutorial || Trial == TrialLevel.Cooperative;
         public float Now { get; private set; }
         public string Result { get; private set; }
         public bool IsShowingResults => results != null && results.enabled;
@@ -44,8 +42,7 @@ namespace DivineSense
             Settings = Instantiate(Settings);
             if (crumbleDelayOverride > 0f)
                 Settings.CrumbleDelay = crumbleDelayOverride;
-            if (Trial != TrialLevel.Prototype)
-                story = Resources.Load<TrialStory>("TrialStory");
+            story = Resources.Load<TrialStory>("TrialStory");
         }
 
         private void Start()
@@ -100,10 +97,10 @@ namespace DivineSense
             if (!IsPlaying)
                 return;
 
-            int angel = Registry.Players[0].Score.Total;
-            int devil = Registry.Players[1].Score.Total;
-            Result = angel == devil ? "DRAW — THE GODS DEMAND A REMATCH"
-                : LocalGamepads.ContestantName(angel > devil ? 0 : 1) + " WINS THE GODS' APPROVAL";
+            int ambroScore = Registry.Players[0].Score.Total;
+            int siaScore = Registry.Players[1].Score.Total;
+            Result = ambroScore == siaScore ? "DRAW — THE GODS DEMAND A REMATCH"
+                : LocalGamepads.ContestantName(ambroScore > siaScore ? 0 : 1) + " WINS THE GODS' APPROVAL";
 
             if (Trial == TrialLevel.Arena)
             {
@@ -111,29 +108,12 @@ namespace DivineSense
                 results.Play(this, () => Present(story?.AthenaTransition,
                     () => SceneManager.LoadScene(CooperativeScene), fadeIn: true));
             }
-            else if (SceneManager.GetActiveScene().name == "DivineSense_Arena")
-            {
-                PuzzleProgress.Capture(this);
-                results = gameObject.AddComponent<ArenaResults>();
-                results.Play(this, () => ShowNarrative(true, () =>
-                {
-                    const string prototypePuzzle = "Assets/Scenes/Archive/DivineSense_Puzzle_1.unity";
-                    if (SceneUtility.GetBuildIndexByScenePath(prototypePuzzle) >= 0)
-                        SceneManager.LoadScene(prototypePuzzle);
-                    else
-                        SceneManager.LoadScene(SceneManager.GetActiveScene().path);
-                }));
-            }
-
             EndPlay();
         }
 
         private void EndPlay()
         {
             State = MatchState.Finished;
-            if (Swap)
-                Swap.Restore();
-
             foreach (PlayerContext player in Registry.Players)
             {
                 player.Status.Clear();
@@ -159,15 +139,6 @@ namespace DivineSense
 
             narrative = gameObject.AddComponent<NarrativeSequence>();
             narrative.Play(pages, complete, fadeIn, controllerGuide: controllerGuide);
-        }
-
-        internal void ShowNarrative(bool afterArena, Action complete, ArenaTutorial tutorial = null)
-        {
-            if (IsShowingNarrative || IsShowingControllerGuide)
-                return;
-
-            narrative = gameObject.AddComponent<NarrativeSequence>();
-            narrative.Play(afterArena, complete, tutorial);
         }
     }
 }

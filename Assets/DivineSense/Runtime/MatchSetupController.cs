@@ -6,16 +6,21 @@ namespace DivineSense
     {
         public GameSession Session;
 
-        public void BeginTrial() => Begin(ActiveKind.Sight, MovementKind.Touch, ActiveKind.Sound, MovementKind.Taste);
+        public void BeginTrial()
+        {
+            bool arena = Session.Trial == TrialLevel.Arena;
+            Begin(arena ? ActiveKind.None : ActiveKind.Sight, MovementKind.Touch,
+                arena ? ActiveKind.None : ActiveKind.Sound, MovementKind.Taste);
+        }
 
-        public void Begin(ActiveKind angelSense, MovementKind angelMovement, ActiveKind devilSense, MovementKind devilMovement)
+        public void Begin(ActiveKind ambroSense, MovementKind ambroMovement, ActiveKind siaSense, MovementKind siaMovement)
         {
             if (Session.State != MatchState.Setup)
                 return;
 
             PlayerContext[] players = Session.Registry.Players;
-            players[0].HomeLoadout = new RuntimeLoadout(0, angelSense, angelMovement);
-            players[1].HomeLoadout = new RuntimeLoadout(1, devilSense, devilMovement);
+            players[0].HomeLoadout = new RuntimeLoadout(0, ambroSense, ambroMovement);
+            players[1].HomeLoadout = new RuntimeLoadout(1, siaSense, siaMovement);
 
             foreach (PlayerContext player in players)
             {

@@ -6,10 +6,10 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 namespace DivineSenseEditor {
  public static class DoubleJumpValidation {
-  static double started; static int stage; static PlayerContext player;
+  static double started; static int stage; static PlayerContext player; static Collider2D daisCollider;
   static readonly FieldInfo Pending=typeof(PlayerInputReader).GetField("jumpPending",BindingFlags.Instance|BindingFlags.NonPublic);
   [InitializeOnLoadMethod] static void Resume(){if(SessionState.GetBool("DoubleJumpValidation",false)){started=EditorApplication.timeSinceStartup;EditorApplication.update+=Tick;}}
-  public static void Run(){SessionState.SetBool("DoubleJumpValidation",true);EditorSceneManager.OpenScene("Assets/Scenes/Archive/DivineSense_Arena.unity");EditorApplication.isPlaying=true;}
+  public static void Run(){SessionState.SetBool("DoubleJumpValidation",true);EditorSceneManager.OpenScene("Assets/Scenes/Level_1.unity");EditorApplication.isPlaying=true;}
   static void Check(bool ok,string message){if(!ok)throw new Exception(message);}
   static void PressJump(){Pending.SetValue(player.Input,true);player.Motor.SendMessage("FixedUpdate");}
   static void CheckTwoJumps(){
@@ -19,23 +19,29 @@ namespace DivineSenseEditor {
   static void Tick(){try{
    if(EditorApplication.timeSinceStartup-started>60)throw new Exception("Double jump validation timed out");
    if(!EditorApplication.isPlaying||EditorApplication.isCompiling)return;
-   var session=UnityEngine.Object.FindFirstObjectByType<GameSession>();if(!session)return;
+   var session=UnityEngine.Object.FindFirstObjectByType<GameSession>();if(!session||!session.IsPlaying)return;
    if(stage==0){
-    UnityEngine.Object.FindFirstObjectByType<MatchSetupController>().Begin(ActiveKind.Sight,MovementKind.Taste,ActiveKind.Sound,MovementKind.Touch);
-    UnityEngine.Object.FindFirstObjectByType<PlatformSpawner>().enabled=false;
+    var spawner=session.GetComponent<PlatformSpawner>();
+    var dais=spawner.Root.Find("Starting Dais");
+    Check(dais,"Level_1 needs its Starting Dais");
+    daisCollider=dais.GetComponent<Collider2D>();
+    spawner.enabled=false;
     UnityEngine.Object.FindFirstObjectByType<GodDirector>().enabled=false;
     session.Settings.ScrollSpeed=0;
-    foreach(var platform in UnityEngine.Object.FindObjectsByType<PlatformScroller>(FindObjectsSortMode.None)){
-     if(platform.name!="Starting Dais")UnityEngine.Object.Destroy(platform.gameObject);else platform.enabled=false;
+    foreach(var platform in spawner.Root.GetComponentsInChildren<PlatformScroller>()){
+     if(platform.transform!=dais)platform.gameObject.SetActive(false);else platform.enabled=false;
     }
-    foreach(var follower in UnityEngine.Object.FindObjectsByType<FollowerCollectible>(FindObjectsSortMode.None))UnityEngine.Object.Destroy(follower.gameObject);
-    player=session.Registry.Players[0];player.Input.enabled=false;player.Motor.enabled=false;
-    player.Motor.Teleport(new Vector2(0,5),true);player.Motor.Body.linearVelocity=Vector2.down;
+    var other=session.Registry.Players[0];other.Motor.enabled=false;other.Motor.Body.simulated=false;other.Life.enabled=false;
+    player=session.Registry.Players[1];player.Input.enabled=false;player.Motor.enabled=false;player.Life.enabled=false;
+    player.Motor.Teleport((Vector2)dais.position+Vector2.up*5f,true);player.Motor.Body.linearVelocity=Vector2.down;
+    stage=1;
+   }
+   else if(stage==1&&!player.Motor.Collider.IsTouching(daisCollider)){
     CheckTwoJumps();player.Motor.Body.linearVelocity=Vector2.down;PressJump();
     Check(player.Motor.Body.linearVelocity.y<0,"Third airborne jump must be rejected");
-    player.Motor.Teleport(new Vector2(0,-4),false);player.Motor.Body.linearVelocity=Vector2.down;player.Motor.enabled=true;stage=1;
+    player.Motor.Teleport((Vector2)daisCollider.transform.position+Vector2.up*1.5f,false);player.Motor.Body.linearVelocity=Vector2.down;player.Motor.enabled=true;stage=2;
    }
-   else if(stage==1&&player.Motor.Grounded){
+   else if(stage==2&&player.Motor.Grounded){
     player.Motor.enabled=false;CheckTwoJumps();
     Debug.Log("DOUBLE_JUMP_VALIDATION_OK: two jumps after falling, full first jump, reduced second jump, third rejected, landing restores both jumps");SessionState.SetBool("DoubleJumpValidation",false);EditorApplication.Exit(0);
    }

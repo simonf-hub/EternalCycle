@@ -56,7 +56,14 @@ namespace DivineSense
             if (!player || !player.CanAct || (Session && player.Session != Session)) return;
 
             claimed = true;
-            switch (Kind)
+            ApplyPowerUp(Kind, player, transform.parent);
+            Destroy(gameObject);
+            Collected?.Invoke(player);
+        }
+
+        internal static void ApplyPowerUp(GodKind kind, PlayerContext player, Transform effectsRoot)
+        {
+            switch (kind)
             {
                 case GodKind.Athena:
                 case GodKind.Hermes:
@@ -71,14 +78,12 @@ namespace DivineSense
                     PullOpponentEffect.Apply(player);
                     break;
                 case GodKind.Ares:
-                    HomingBomb.Launch(player, transform.parent);
+                    HomingBomb.Launch(player, effectsRoot);
                     break;
                 case GodKind.Dionysus:
                     ReverseControlsEffect.Reverse(player.Registry.Opponent(player));
                     break;
             }
-            Destroy(gameObject);
-            Collected?.Invoke(player);
         }
     }
 }

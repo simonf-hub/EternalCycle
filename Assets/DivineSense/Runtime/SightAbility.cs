@@ -19,11 +19,10 @@ namespace DivineSense
             Vector2 origin = p.Endpoint;
             float radius = p.Settings.SightRadius;
             ShowWave(origin, radius);
-            foreach (var platform in FindObjectsByType<MicroSense.HiddenPlatform>(FindObjectsSortMode.None))
+            foreach (var platform in FindObjectsByType<MicroSense.SensePlatform>(FindObjectsSortMode.None))
             {
-                var collider = platform.GetComponent<Collider2D>();
-                if (!platform.IsRevealed && collider && Vector2.Distance(origin, collider.ClosestPoint(origin)) <= radius)
-                    platform.Reveal();
+                if (!platform.Exists && platform.IsWithinRange(origin, radius))
+                    platform.SetExists(true);
             }
 
             var target = p.Registry.Opponent(p);

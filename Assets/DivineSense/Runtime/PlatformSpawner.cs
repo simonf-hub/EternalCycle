@@ -12,23 +12,15 @@ namespace DivineSense
         [SerializeField] private Transform startingDais;
         [SerializeField, Min(0f), Tooltip("Use zero to keep the shared platform spacing.")]
         private float rowSpacingOverride;
-        [SerializeField] private PlatformScroller hiddenPlatformPrefab;
-        [SerializeField] private PlatformScroller soundBreakablePlatformPrefab;
-        [SerializeField] private FollowerCollectible followerPrefab;
 
         private const float PlatformThickness = .35f;
-        private const float HorizontalClearance = .25f;
-        private const float VerticalClearance = 1.1f;
-        private const float ObstacleChance = .35f;
-        private const float SoundPlatformChance = .3f;
-        private const int MaxRowsWithoutObstacle = 3;
+        private const float MinimumPlatformGap = 1.1f;
         private const float OuterWidthScale = .58f;
         private const float OuterInwardShift = .16f;
         private const float OuterHorizontalJitter = 1.7f;
         private const float MissingOuterLaneChance = .4f;
-        private const float MiddleBranchWidth = 2.2f;
-        private int rowsSinceHidden = MaxRowsWithoutObstacle;
-        private int rowsSinceSoundPlatform = MaxRowsWithoutObstacle;
+        private const float RouteLandingOverlap = .55f;
+        private float routeDirection;
         private float nextRowSpacing;
         private bool initialized;
         private float[] laneOffsets;
@@ -40,7 +32,8 @@ namespace DivineSense
         {
             public readonly List<Transform> Platforms = new List<Transform>();
             public readonly List<float> Offsets = new List<float>();
-            private Transform anchor;
+            public Transform Anchor { get; private set; }
+            public int RouteIndex;
             private float anchorOffset;
 
             public void Add(Transform platform, float height)
@@ -51,15 +44,15 @@ namespace DivineSense
 
             public void AnchorTo(Transform platform, float height)
             {
-                anchor = platform;
+                Anchor = platform;
                 anchorOffset = platform.position.y - height;
             }
 
             public bool TryGetHeight(bool requireAnchor, out float height)
             {
-                if (anchor)
+                if (Anchor)
                 {
-                    height = anchor.position.y - anchorOffset;
+                    height = Anchor.position.y - anchorOffset;
                     return true;
                 }
                 if (!requireAnchor)
@@ -88,6 +81,8 @@ namespace DivineSense
         {
             if (!GeneratePlatforms || initialized) return;
             initialized = true;
+            if (UsesArenaLayout)
+                routeDirection = Random.value < .5f ? -1f : 1f;
             Rect bounds = Session.World.VisibleBounds;
             if (startingDais)
             {
@@ -127,7 +122,7 @@ namespace DivineSense
             {
                 if (!rows[i].TryGetHeight(trackStableRoute, out float height))
                 {
-                    // Once the central landing scrolls out, side remnants must not
+                    // Once the steady landing scrolls out, side remnants must not
                     // reserve this row or obstruct its replacement after a reversal.
                     if (trackStableRoute) rows[i].CullSurvivingPlatforms();
                     rows.RemoveAt(i);
@@ -192,20 +187,23 @@ namespace DivineSense
                     horizontalJitter = Mathf.Max(horizontalJitter, OuterHorizontalJitter);
                 }
                 float jitter = Mathf.Min(horizontalJitter, (laneWidth - width) * .5f);
-                centers[lane] = center + Random.Range(-jitter, jitter);
+                bool stable = isCenterLane && fragileSides;
+                centers[lane] = stable
+                    ? SteadyLandingX(y, width, bounds.center.x, usableWidth, row)
+                    : center + Random.Range(-jitter, jitter);
                 float height = y + laneOffsets[lane] + Random.Range(-settings.PlatformVerticalJitter,
                     settings.PlatformVerticalJitter);
                 var platform = TrySpawnPlatform(centers[lane], height, width, y, row,
-                    stable: isCenterLane && fragileSides);
+                    stable: stable);
                 if (!fragileSides || platform) widths[lane] = width;
                 return platform;
             }
 
             if (fragileSides && !isDaisRow)
             {
-                var centerPlatform = SpawnLane(centerLane);
-                if (!centerPlatform) return false;
-                row.AnchorTo(centerPlatform.transform, y);
+                var steadyPlatform = SpawnLane(centerLane);
+                if (!steadyPlatform) return false;
+                row.AnchorTo(steadyPlatform.transform, y);
             }
 
             for (int lane = 0; lane < lanes; lane++)
@@ -214,23 +212,7 @@ namespace DivineSense
                 SpawnLane(lane);
             }
 
-            // Sound can break this optional landing alongside the steady route.
-            if (fragileSides && !isDaisRow && lanes > 1 && soundBreakablePlatformPrefab)
-            {
-                bool soundSpawned = (rowsSinceSoundPlatform >= MaxRowsWithoutObstacle || Random.value < SoundPlatformChance) &&
-                    TrySpawnConnector(centers, widths, y, row, soundBreakablePlatformPrefab);
-                rowsSinceSoundPlatform = soundSpawned ? 0 : rowsSinceSoundPlatform + 1;
-            }
-
-            bool hiddenSpawned = false;
-            if (!isDaisRow && row.Platforms.Count > 0 && lanes > 1 && hiddenPlatformPrefab && followerPrefab)
-            {
-                if (rowsSinceHidden >= MaxRowsWithoutObstacle || Random.value < ObstacleChance)
-                    hiddenSpawned = TrySpawnConnector(centers, widths, y, row, hiddenPlatformPrefab);
-                rowsSinceHidden = hiddenSpawned ? 0 : rowsSinceHidden + 1;
-            }
-
-            if (!hiddenSpawned && lanes > 1 && Random.value < settings.PlatformConnectorChance)
+            if (lanes > 1 && Random.value < settings.PlatformConnectorChance)
                 TrySpawnConnector(centers, widths, y, row);
             if (row.Platforms.Count == 0) return false;
 
@@ -239,54 +221,52 @@ namespace DivineSense
             return true;
         }
 
-        private bool TrySpawnConnector(float[] centers, float[] widths, float y, Row row,
-            PlatformScroller alternatePrefab = null)
+        private float SteadyLandingX(float y, float width, float arenaCenter, float usableWidth, Row row)
+        {
+            Row neighbor = null;
+            float nearestDistance = float.PositiveInfinity;
+            float heightDifference = 0f;
+            foreach (Row candidate in rows)
+            {
+                if (!candidate.TryGetHeight(requireAnchor: true, out float height)) continue;
+                float difference = y - height;
+                if (Mathf.Abs(difference) >= nearestDistance) continue;
+                neighbor = candidate;
+                nearestDistance = Mathf.Abs(difference);
+                heightDifference = difference;
+            }
+
+            if (neighbor != null)
+                row.RouteIndex = neighbor.RouteIndex + (heightDifference > 0f ? 1 : -1);
+
+            float amplitude = Mathf.Min(6f, usableWidth * .22f);
+            float position = arenaCenter + Mathf.Sin(row.RouteIndex * .5f) * amplitude * routeDirection
+                + Random.Range(-.35f, .35f);
+            if (neighbor == null) return position;
+
+            // Keep a shared landing area even where the route turns across the arena.
+            float reach = Mathf.Max(0f, (width + Mathf.Abs(neighbor.Anchor.lossyScale.x)) * .5f - RouteLandingOverlap);
+            float neighborX = neighbor.Anchor.position.x;
+            return Mathf.Clamp(position, neighborX - reach, neighborX + reach);
+        }
+
+        private bool TrySpawnConnector(float[] centers, float[] widths, float y, Row row)
         {
             GameSettings settings = Session.Settings;
             int gapCount = centers.Length - 1;
             int firstGap = Random.Range(0, gapCount);
-            int centerLane = centers.Length / 2;
-            bool hidden = alternatePrefab && alternatePrefab == hiddenPlatformPrefab;
-            bool besideMiddle = alternatePrefab && !hidden;
             float height = y + settings.PlatformConnectorHeight;
-            int gapsToTry = alternatePrefab || UsesArenaLayout ? gapCount : 1;
+            int gapsToTry = UsesArenaLayout ? gapCount : 1;
             for (int i = 0; i < gapsToTry; i++)
             {
                 int gap = (firstGap + i) % gapCount;
                 if (widths[gap] <= 0f || widths[gap + 1] <= 0f) continue;
-                bool leftOfMiddle = gap + 1 == centerLane;
-                if (besideMiddle && !leftOfMiddle && gap != centerLane) continue;
-
-                float clearance = besideMiddle ? HorizontalClearance + .02f : HorizontalClearance;
-                float left = centers[gap] + widths[gap] * .5f + clearance;
-                float right = centers[gap + 1] - widths[gap + 1] * .5f - clearance;
-                float width = Mathf.Min(besideMiddle ? MiddleBranchWidth : settings.PlatformMinimumWidth, right - left);
+                float left = centers[gap] + widths[gap] * .5f + MinimumPlatformGap;
+                float right = centers[gap + 1] - widths[gap + 1] * .5f - MinimumPlatformGap;
+                float width = Mathf.Min(settings.PlatformMinimumWidth, right - left);
                 if (width < 1f) continue;
 
-                float x = (left + right) * .5f;
-                if (besideMiddle)
-                    x = leftOfMiddle ? right - width * .5f : left + width * .5f;
-                if (!alternatePrefab)
-                {
-                    if (TrySpawnPlatform(x, height, width, y, row)) return true;
-                    continue;
-                }
-
-                var position = new Vector2(x, height);
-                var size = new Vector2(width, PlatformThickness);
-                if (!HasClearance(position, size)) continue;
-
-                var platform = SpawnScrolling(alternatePrefab, position, size);
-                if (hidden)
-                {
-                    var follower = Instantiate(followerPrefab, platform.transform, false);
-                    // Keep the collectible the same world size as the ones on the normal lanes.
-                    follower.transform.localScale = new Vector3(.43f / width, 1.5f, 1f);
-                    follower.Session = Session;
-                    platform.GetComponent<MicroSense.HiddenPlatform>().SetRevealContent(follower.gameObject);
-                }
-                if (UsesArenaLayout) row.Add(platform.transform, y);
-                return true;
+                if (TrySpawnPlatform((left + right) * .5f, height, width, y, row)) return true;
             }
             return false;
         }
@@ -316,8 +296,8 @@ namespace DivineSense
 
         private bool HasClearance(Vector2 position, Vector2 size)
         {
-            float halfWidth = size.x * .5f + HorizontalClearance;
-            float halfHeight = size.y * .5f + VerticalClearance;
+            float halfWidth = size.x * .5f;
+            float halfHeight = size.y * .5f;
             foreach (var existing in Root.GetComponentsInChildren<PlatformScroller>())
             {
                 var collider = existing.GetComponent<Collider2D>();
@@ -328,8 +308,11 @@ namespace DivineSense
                     ? new Bounds(box.transform.TransformPoint(box.offset),
                         Vector3.Scale(box.size, box.transform.lossyScale))
                     : collider.bounds;
-                if (position.x - halfWidth < occupied.max.x && position.x + halfWidth > occupied.min.x
-                    && position.y - halfHeight < occupied.max.y && position.y + halfHeight > occupied.min.y)
+                float horizontalGap = Mathf.Max(0f,
+                    Mathf.Max(position.x - halfWidth - occupied.max.x, occupied.min.x - position.x - halfWidth));
+                float verticalGap = Mathf.Max(0f,
+                    Mathf.Max(position.y - halfHeight - occupied.max.y, occupied.min.y - position.y - halfHeight));
+                if (horizontalGap * horizontalGap + verticalGap * verticalGap < MinimumPlatformGap * MinimumPlatformGap)
                     return false;
             }
             return true;

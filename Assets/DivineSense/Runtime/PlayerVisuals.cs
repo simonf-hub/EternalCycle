@@ -53,7 +53,7 @@ namespace DivineSense
 
         private void OnEnable()
         {
-            Owner.Abilities.Activated += StartCastAnimation;
+            Owner.Abilities.Cast += StartCastAnimation;
             Owner.Motor.DashStepped += CaptureDashAfterimage;
             Owner.Motor.Teleported += ClearDashAfterimages;
         }
@@ -97,8 +97,7 @@ namespace DivineSense
             UpdateBodySprite();
             UpdateCapeSprite();
             bool visible = Owner.Life.State == LifeState.Alive && !Owner.Status.Hidden;
-            bool ready = visible && Owner.CanAct && Owner.EquippedLoadout != null
-                && Owner.Abilities.Cooldown <= 0f;
+            bool ready = visible && Owner.CanAct && Owner.Abilities.IsReady;
             float pulse = .5f + .5f * Mathf.Sin(Time.time * 3f);
             for (int i = 0; i < Renderers.Length; i++)
             {
@@ -186,7 +185,7 @@ namespace DivineSense
             _capeFloatTime = 0f;
         }
 
-        private void StartCastAnimation(ActiveKind _) => _castStartedAt = Time.time;
+        private void StartCastAnimation() => _castStartedAt = Time.time;
 
         private void CaptureDashAfterimage()
         {
@@ -336,7 +335,7 @@ namespace DivineSense
 
         private void OnDisable()
         {
-            Owner.Abilities.Activated -= StartCastAnimation;
+            Owner.Abilities.Cast -= StartCastAnimation;
             Owner.Motor.DashStepped -= CaptureDashAfterimage;
             Owner.Motor.Teleported -= ClearDashAfterimages;
             ClearDashAfterimages();

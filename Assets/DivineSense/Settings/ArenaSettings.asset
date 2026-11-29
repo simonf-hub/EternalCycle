@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: ArenaSettings
   m_EditorClassIdentifier: Assembly-CSharp::DivineSense.GameSettings
   RoundDuration: 180
-  GodInterval: 5
+  GodInterval: 20
   RespawnDuration: 3
   SceneFlipInterval: 16
   FollowerPickupValue: 100
@@ -23,7 +23,6 @@ MonoBehaviour:
   SightCooldown: 8
   SoundCooldown: 4
   GrowthDuration: 3
-  AbilitySwapDuration: 3
   ReverseControlsDuration: 3
   SightRadius: 7
   SoundRadius: 4
@@ -31,7 +30,7 @@ MonoBehaviour:
   MoveSpeed: 6
   JumpSpeed: 12
   Gravity: 3
-  GlideSpeed: 0.5
+  GlideSpeed: 0.2
   GlideDashDistance: 1.5
   GlideDashDuration: 0.12
   GlideDashMaxDistance: 4
@@ -65,12 +64,10 @@ MonoBehaviour:
   HomingBombSpeed: 7
   HomingBombLifetime: 6
   HomingBombPrefab: {fileID: 5492524185304169050, guid: c93f1d3ecb834ecb9cfb6ad5a7bef00b, type: 3}
-  GodPickupCount: 1
   BoundaryMargin: 0
   CullMargin: 4
-  PickupSpawnInset: 1
   InitialSceneMode: 0
-  PlatformSprite: {fileID: 644935044907405540, guid: f7490ec5435854353adcb02e8ce25ea7, type: 3}
+  PlatformSprite: {fileID: -5113850848988359095, guid: 7d2278c6cbf82486bb1d5bfd0e8ba5e8, type: 3}
   CircleSprite: {fileID: -2413806693520163455, guid: 03d20af2e27124bb1a3a963b341d3ed0, type: 3}
   PlatformPrefab: {fileID: 8271459950716814210, guid: 5cd7fd0e343a840e6aba4826c2ee739d, type: 3}
   CrumblePrefab: {fileID: 7867930498635728230, guid: ed79aab93b2c640c0b6cbc3d4151e011, type: 3}

@@ -17,7 +17,6 @@ namespace DivineSense
         private static readonly Color PromptColor = new Color(0.61f, 0.79f, 0.89f);
 
         private IReadOnlyList<NarrativePage> pages;
-        private ArenaTutorial tutorial;
         private Texture2D controllerGuide;
         private Action onComplete;
         private int pageIndex;
@@ -29,31 +28,23 @@ namespace DivineSense
         private GUIStyle storyStyle, dialogueStyle, directionStyle, speakerStyle, promptStyle;
 
         internal bool IsShowingControllerGuide => controllerGuide != null;
-        private int PageCount => pages.Count + (tutorial == null ? 0 : ArenaTutorial.PageCount);
         private float Opacity => fadeIn
             ? Mathf.SmoothStep(0f, 1f, (Time.unscaledTime - fadeStartedAt) / FadeDuration)
             : 1f;
 
         internal void Play(IReadOnlyList<NarrativePage> pages, Action complete, bool fadeIn = false,
-            ArenaTutorial tutorial = null, Texture2D controllerGuide = null)
+            Texture2D controllerGuide = null)
         {
             this.pages = pages ?? Array.Empty<NarrativePage>();
             this.fadeIn = fadeIn;
-            this.tutorial = tutorial;
             this.controllerGuide = controllerGuide;
             onComplete = complete;
             pageIndex = 0;
             fadeStartedAt = Time.unscaledTime;
             continueInput.Reset();
 
-            if (PageCount == 0)
+            if (this.pages.Count == 0)
                 Finish();
-        }
-
-        internal void Play(bool afterArena, Action complete, ArenaTutorial tutorial)
-        {
-            var story = Resources.Load<TrialStory>("TrialStory");
-            Play(afterArena ? story?.AthenaTransition : story?.Opening, complete, afterArena, tutorial);
         }
 
         private void Update()
@@ -72,7 +63,7 @@ namespace DivineSense
             }
 
             pageIndex++;
-            if (pageIndex >= PageCount)
+            if (pageIndex >= pages.Count)
                 Finish();
         }
 
@@ -107,8 +98,6 @@ namespace DivineSense
                 GUI.color = WithOpacity(Color.white, opacity);
                 GUI.DrawTexture(imageArea, controllerGuide, ScaleMode.ScaleToFit);
             }
-            else if (pageIndex >= pages.Count)
-                tutorial.Draw(pageIndex - pages.Count, canvas);
             else
                 DrawPage(pages[pageIndex], canvas, opacity);
 

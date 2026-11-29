@@ -6,6 +6,7 @@ namespace DivineSense
     public sealed class HomingBomb : MonoBehaviour
     {
         private const float Radius = .22f;
+        private static readonly Color ProjectileColor = new(.74f, .37f, 1f);
         private PlayerContext target;
         private GameSession session;
         private float expiresAt;
@@ -37,7 +38,7 @@ namespace DivineSense
             bombObject.transform.position = collector.Endpoint;
             var sprite = bombObject.AddComponent<SpriteRenderer>();
             sprite.sprite = collector.Settings.CircleSprite;
-            sprite.color = GodPickup.PickupColor(GodKind.Ares);
+            sprite.color = ProjectileColor;
             sprite.sortingOrder = 25;
             // Normalize sprite dimensions so artwork import scale does not change the hit radius.
             if (sprite.sprite)
@@ -59,9 +60,8 @@ namespace DivineSense
             trail.time = .3f;
             trail.startWidth = Radius;
             trail.endWidth = 0;
-            Color trailColor = GodPickup.PickupColor(GodKind.Ares);
-            trail.startColor = new Color(trailColor.r, trailColor.g, trailColor.b, .8f);
-            trail.endColor = new Color(trailColor.r, trailColor.g, trailColor.b, 0);
+            trail.startColor = new Color(ProjectileColor.r, ProjectileColor.g, ProjectileColor.b, .8f);
+            trail.endColor = new Color(ProjectileColor.r, ProjectileColor.g, ProjectileColor.b, 0f);
             trail.sortingOrder = 24;
         }
 
@@ -87,7 +87,8 @@ namespace DivineSense
             }
             transform.position = position + direction * distance;
             if (!hit) return;
-            target.Status.ApplyFreeze();
+            if (!target.Status.ShieldedFromGodPowers)
+                target.Status.ApplyFreeze();
             Destroy(gameObject);
         }
 

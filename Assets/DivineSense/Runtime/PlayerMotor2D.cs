@@ -6,6 +6,7 @@ namespace DivineSense { public sealed class PlayerMotor2D : MonoBehaviour {
  internal event Action DashStepped, Teleported;
  public bool Grounded {get;private set;} bool extraUsed,jumpUsed; float impulse; Vector2 queued;
  readonly ContactPoint2D[] contacts=new ContactPoint2D[16]; float size=1;
+ readonly Collider2D[] placementHits = new Collider2D[1];
  Vector2 baseColliderSize;
  Vector3 baseVisualScale;
  bool stareLocked;
@@ -104,10 +105,11 @@ namespace DivineSense { public sealed class PlayerMotor2D : MonoBehaviour {
  }
  public Vector2 ClearPosition(Vector2 requested){
  var bounds=Owner.Session.World.VisibleBounds; Vector2 half=Collider.size*.5f;
+ var groundFilter = new ContactFilter2D { useLayerMask = true, layerMask = 1 << 9, useTriggers = false };
  for(int i=0;i<100;i++){
  Vector2 offset=i==0?Vector2.zero:new Vector2(Mathf.Cos(i*2.4f),Mathf.Sin(i*2.4f))*Mathf.Sqrt(i)*.22f;
  Vector2 p=requested+offset;p.x=Mathf.Clamp(p.x,bounds.xMin+half.x,bounds.xMax-half.x);p.y=Mathf.Clamp(p.y,bounds.yMin+half.y,bounds.yMax-half.y);
- if(!Physics2D.OverlapBox(p,Collider.size*.95f,0,1<<9))return p;
+ if(Physics2D.OverlapBox(p,Collider.size*.95f,0,groundFilter,placementHits)==0)return p;
  }
  return bounds.center;
  }

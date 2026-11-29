@@ -92,7 +92,7 @@ namespace EternalCycle
             }
             return player >= 0 && player < slots.Length ? slots[player] : null;
         }
-        internal static string ContestantName(int player) => player == 0 ? "Angel (Mortal 1)" : "Devil (Mortal 2)";
+        internal static string ContestantName(int player) => player == 0 ? "Ambro" : "Sia";
 
         public static string Status
         {

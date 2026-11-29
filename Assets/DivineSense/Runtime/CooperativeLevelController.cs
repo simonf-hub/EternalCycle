@@ -1,6 +1,8 @@
 using System;
+using EternalCycle;
 using MicroSense;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace DivineSense
 {
@@ -11,10 +13,10 @@ namespace DivineSense
         public sealed class Checkpoint
         {
             public Collider2D Zone;
-            public Transform AngelSpawn;
-            public Transform DevilSpawn;
+            [FormerlySerializedAs("AngelSpawn")] public Transform AmbroSpawn;
+            [FormerlySerializedAs("DevilSpawn")] public Transform SiaSpawn;
 
-            public Transform SpawnFor(int player) => player == 0 ? AngelSpawn : DevilSpawn;
+            public Transform SpawnFor(int player) => player == 0 ? AmbroSpawn : SiaSpawn;
         }
 
         [Serializable]
@@ -29,15 +31,15 @@ namespace DivineSense
         public GameSession Session;
         public MatchSetupController Setup;
         public string Title;
-        public Transform AngelStart;
-        public Transform DevilStart;
+        [FormerlySerializedAs("AngelStart")] public Transform AmbroStart;
+        [FormerlySerializedAs("DevilStart")] public Transform SiaStart;
         public Collider2D Exit;
         public Checkpoint[] Checkpoints = Array.Empty<Checkpoint>();
         public Lesson[] Lessons = Array.Empty<Lesson>();
 
         [Header("Exit requirements")]
-        public HiddenPlatform[] RequiredReveals = Array.Empty<HiddenPlatform>();
-        public BreakablePlatform[] RequiredBreaks = Array.Empty<BreakablePlatform>();
+        public SensePlatform[] RequiredReveals = Array.Empty<SensePlatform>();
+        public SensePlatform[] RequiredBreaks = Array.Empty<SensePlatform>();
         public GodPickup[] RequiredGifts = Array.Empty<GodPickup>();
         public CooperativeGate[] RequiredGates = Array.Empty<CooperativeGate>();
 
@@ -64,7 +66,7 @@ namespace DivineSense
                 ResetPosition(Players[0]);
                 ResetPosition(Players[1]);
             });
-            FollowPlayers(AngelStart.position, DevilStart.position);
+            FollowPlayers(AmbroStart.position, SiaStart.position);
         }
 
         private void LateUpdate()
@@ -94,7 +96,7 @@ namespace DivineSense
         private void ResetPosition(PlayerContext player)
         {
             Transform spawn = checkpoint == null
-                ? player.Id == 0 ? AngelStart : DevilStart
+                ? player.Id == 0 ? AmbroStart : SiaStart
                 : checkpoint.SpawnFor(player.Id);
             player.Status.Clear();
             player.Motor.SetSize(1f);
@@ -145,12 +147,13 @@ namespace DivineSense
 
         private string RemainingObjective()
         {
+            // Once a route has been opened, later casts should not put the objective back behind a checkpoint.
             foreach (var platform in RequiredReveals)
-                if (!platform.IsRevealed)
-                    return "Reveal the remaining hidden platforms with Sight.";
+                if (!platform.HasExisted)
+                    return "Make the remaining steps solid with Sight.";
             foreach (var wall in RequiredBreaks)
-                if (!wall.IsBroken)
-                    return "Break the remaining cracked walls with Sound.";
+                if (!wall.HasBeenAbsent)
+                    return "Make the remaining walls fade with Sound.";
             foreach (var pickup in RequiredGifts)
                 if (pickup)
                     return "Collect " + GodPickup.DisplayName(pickup.Kind) + ".";
@@ -214,7 +217,7 @@ namespace DivineSense
                     : "Ready";
                 GUI.color = HUDController.FollowerColor(i);
                 GUI.Label(new Rect(23f + i * (columnWidth + 14f), 45f, columnWidth, 33f),
-                    $"Mortal {i + 1} · {loadout.ActiveKind} / {loadout.MovementKind} · {ready}", bodyStyle);
+                    $"{LocalGamepads.ContestantName(i)} · {loadout.ActiveKind} / {loadout.MovementKind} · {ready}", bodyStyle);
             }
             GUI.color = Color.white;
         }

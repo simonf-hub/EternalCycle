@@ -70,9 +70,9 @@ namespace DivineSenseEditor
             Boundary("East wall", layout, 59.7f);
             Sign(movement, 4.4f, 1.15f, "MOVE  ·  JUMP", PlateColor);
 
-            Hidden("Sight bridge", senses, 12.15f, 15.95f, .05f);
+            SenseStep("Sense bridge", senses, 12.15f, 15.95f, .05f);
             Surface("Far landing", senses, 15.65f, 24.25f, -.55f, 1.25f);
-            Breakable("Sound wall", senses, 21.1f, -.55f, height: 1.75f);
+            SenseWall("Sense wall", senses, 21.1f, -.55f, height: 1.75f);
             Sign(senses, 10.5f, 2.4f, "SIGHT", SightColor);
             Sign(senses, 19.75f, 2.4f, "SOUND", SoundColor);
 
@@ -94,13 +94,13 @@ namespace DivineSenseEditor
             level.Lessons = new[]
             {
                 Lesson(movement, -5f, 8.3f, "Move and jump",
-                    "Use the left stick to move and A to jump. On keyboard, Mortal 1 uses A/D and W, and Mortal 2 uses ←/→ and ↑."),
-                Lesson(senses, 8.3f, 16.5f, "Mortal 1 · Sight",
-                    "Jump the gap or press B nearby to reveal a bridge. Sight also hides your partner for 1.5 seconds. Keyboard cast is S."),
-                Lesson(senses, 16.5f, 24.4f, "Mortal 2 · Sound",
-                    "Jump over the cracked wall or press B nearby to break it. Sound also knocks your partner away. Keyboard cast is ↓."),
+                    "Use the left stick to move and A to jump. On keyboard, Ambro uses A/D and W, and Sia uses ←/→ and ↑."),
+                Lesson(senses, 8.3f, 16.5f, "Ambro · Sight",
+                    "Jump the gap or press B nearby to make the faint bridge solid. Sight also hides your partner for 1.5 seconds. Keyboard cast is S."),
+                Lesson(senses, 16.5f, 24.4f, "Sia · Sound",
+                    "Jump over the wall or press B nearby to make it fade so you can pass through. Sound also knocks your partner away. Keyboard cast is ↓."),
                 Lesson(gifts, 24.4f, 29.3f, GodPickup.DisplayName(GodKind.Athena),
-                    "Touch the gift to swap positions with your partner. Try it while standing apart. It also swaps respawn markers when they are in use."),
+                    "Touch the gift to start a one-second warning. You can still move. When the particles flash, you swap positions with your partner."),
                 Lesson(gifts, 29.3f, 37f, GodPickup.DisplayName(GodKind.Zeus),
                     "For 3 seconds you are 1.5× larger, jump 50% higher and move at 65% speed. Try reaching the high practice ledge. Sight and Sound cannot affect you."),
                 Lesson(gifts, 37f, 44f, GodPickup.DisplayName(GodKind.Hera),
@@ -108,7 +108,7 @@ namespace DivineSenseEditor
                 Lesson(gifts, 44f, 50.35f, GodPickup.DisplayName(GodKind.Ares),
                     "The gift launches a homing bomb toward your partner. A hit stuns them for 3 seconds."),
                 Lesson(destination, 50.35f, 59.4f, "Reach the exit together",
-                    "Mortal 1 can hold A while falling to glide and release to dash upward. Mortal 2 can jump again in midair or double-tap a direction to dash.")
+                    "Ambro can hold A while falling to glide and release to dash upward. Sia can jump again in midair or double-tap a direction to dash.")
             };
             Backdrops(6f, 24.5f, 42f, 55f);
             Save(scene, TutorialPath);
@@ -127,10 +127,10 @@ namespace DivineSenseEditor
             Boundary("West wall", layout, -5.4f);
             Boundary("East wall", layout, 93.7f);
             Surface("Starting gallery", first, -5f, 11f, -1.8f, .85f);
-            var firstHidden = Hidden("First hidden step", first, 12.3f, 15.4f, -.95f);
-            var secondHidden = Hidden("Second hidden step", first, 16.65f, 19.8f, .05f);
+            var firstStep = SenseStep("First sense step", first, 12.3f, 15.4f, -.95f);
+            var secondStep = SenseStep("Second sense step", first, 16.65f, 19.8f, .05f);
             Surface("Lower gallery floor", first, 21.1f, 44f, .8f, .8f);
-            var firstWall = Breakable("Lower Sound wall", first, 26.25f, .8f);
+            var firstWall = SenseWall("Lower sense wall", first, 26.25f, .8f);
             Surface("Split gallery step 1", first, 28.5f, 32f, 2.02f, .35f);
             Surface("Split gallery step 2", first, 32.3f, 35.65f, 3.25f, .35f);
             Surface("Upper plate balcony", first, 35.9f, 40.25f, 4.55f, .35f);
@@ -144,10 +144,10 @@ namespace DivineSenseEditor
             Sign(first, 24.35f, 3.25f, "SOUND", SoundColor);
 
             Surface("Checkpoint landing", second, 44f, 51f, .8f, .8f);
-            var thirdHidden = Hidden("Third hidden step", second, 52.25f, 55.3f, 1.7f);
-            var fourthHidden = Hidden("Fourth hidden step", second, 56.5f, 59.65f, 2.6f);
+            var thirdStep = SenseStep("Third sense step", second, 52.25f, 55.3f, 1.7f);
+            var fourthStep = SenseStep("Fourth sense step", second, 56.5f, 59.65f, 2.6f);
             Surface("Upper gallery floor", second, 60.9f, 85f, 3.45f, .9f);
-            var secondWall = Breakable("Upper Sound wall", second, 65.2f, 3.45f);
+            var secondWall = SenseWall("Upper sense wall", second, 65.2f, 3.45f);
             Surface("Upper gallery step", second, 69f, 72.4f, 4.75f, .35f);
             Surface("Second plate balcony", second, 73f, 77.9f, 6.05f, .35f);
             var secondLowerPlate = Plate("Lower plate II", second, 79.3f, 3.45f);
@@ -159,7 +159,7 @@ namespace DivineSenseEditor
             Sign(second, 62.8f, 5.8f, "SOUND", SoundColor);
             Surface("Final landing", destination, 85f, 93.4f, 3.45f, .9f);
 
-            level.RequiredReveals = new[] { firstHidden, secondHidden, thirdHidden, fourthHidden };
+            level.RequiredReveals = new[] { firstStep, secondStep, thirdStep, fourthStep };
             level.RequiredBreaks = new[] { firstWall, secondWall };
             level.RequiredGates = new[] { firstGate, secondGate };
             level.Checkpoints = new[]
@@ -172,15 +172,15 @@ namespace DivineSenseEditor
             level.Lessons = new[]
             {
                 Lesson(first, -5f, 21.1f, "Cross the first gap",
-                    "Reveal the hidden steps with Sight. Move to the revealed edge and cast again if the next step is out of range."),
+                    "Make the faint steps solid with Sight. Move to the edge and cast again if the next step is out of range."),
                 Lesson(first, 21.1f, 27.75f, "Clear the lower gallery",
-                    "Mortal 2 can break the cracked wall with Sound. Give your partner room, since the same cast can knock them back."),
+                    "Sia can use Sound to make the wall fade and pass through it. Give your partner room, since the same cast can knock them back."),
                 Lesson(first, 27.75f, 44.2f, "Open gate I",
                     "Take different paths. Stand on the upper and lower plates at the same time to open the gate."),
                 Lesson(second, 44.2f, 60.9f, "Ascend together",
-                    "Use Sight from the edge and again from the revealed steps. Save a jump or glide for the last rise."),
+                    "Use Sight from the edge and again from the solid steps. Save a jump or glide for the last rise."),
                 Lesson(second, 60.9f, 66.9f, "Clear the upper gallery",
-                    "Use Sound to break the second wall, then climb up to the last pair of plates."),
+                    "Use Sound to make the second wall passable, then climb up to the last pair of plates."),
                 Lesson(second, 66.9f, 84.2f, "Open gate II",
                     "One mortal climbs to the balcony while the other takes the floor route. Stand on both plates together."),
                 Lesson(destination, 84.2f, 93.4f, "Reach the exit together",
@@ -191,7 +191,7 @@ namespace DivineSenseEditor
         }
 
         private static CooperativeLevelController CreateRig(GameSettings settings, TrialLevel trial,
-            string title, Vector2 angelStart, Vector2 devilStart, float left, float right)
+            string title, Vector2 ambroStart, Vector2 siaStart, float left, float right)
         {
             var root = Group("Trial");
             var session = root.gameObject.AddComponent<GameSession>();
@@ -217,8 +217,8 @@ namespace DivineSenseEditor
             var level = root.gameObject.AddComponent<CooperativeLevelController>();
             level.Session = session;
             level.Title = title;
-            level.AngelStart = Marker("Mortal 1 start", positions, angelStart + Vector2.up * .58f);
-            level.DevilStart = Marker("Mortal 2 start", positions, devilStart + Vector2.up * .58f);
+            level.AmbroStart = Marker("Ambro start", positions, ambroStart + Vector2.up * .58f);
+            level.SiaStart = Marker("Sia start", positions, siaStart + Vector2.up * .58f);
             level.LeftLimit = Marker("Camera left limit", positions, new Vector2(left, 0f));
             level.RightLimit = Marker("Camera right limit", positions, new Vector2(right, 0f));
             level.FallLimit = Marker("Fall recovery height", positions, new Vector2(0f, -7.5f));
@@ -228,8 +228,8 @@ namespace DivineSenseEditor
             var players = Group("Mortals");
             session.Registry.Players = new[]
             {
-                PlacePlayer(Arena + "Angel.prefab", players, level.AngelStart.position, session),
-                PlacePlayer(Arena + "Devil.prefab", players, level.DevilStart.position, session)
+                PlacePlayer(Arena + "Ambro.prefab", players, level.AmbroStart.position, session),
+                PlacePlayer(Arena + "Sia.prefab", players, level.SiaStart.position, session)
             };
             return level;
         }
@@ -257,23 +257,20 @@ namespace DivineSenseEditor
                 new Vector2(x, 2f), new Vector3(.7f, 18f, 1f), name);
         }
 
-        private static HiddenPlatform Hidden(string name, Transform parent, float left, float right, float top)
+        private static SensePlatform SenseStep(string name, Transform parent, float left, float right, float top)
         {
             const float depth = .34f;
-            var instance = Place(Environment + "HiddenPlatform.prefab", parent,
+            var instance = Place(Environment + "SensePlatform.prefab", parent,
                 new Vector2((left + right) * .5f, top - depth * .5f),
                 new Vector3(right - left, depth, 1f), name);
-            return instance.GetComponent<HiddenPlatform>();
+            return instance.GetComponent<SensePlatform>();
         }
 
-        private static BreakablePlatform Breakable(string name, Transform parent, float x, float floor, float height = 4.7f)
+        private static SensePlatform SenseWall(string name, Transform parent, float x, float floor, float height = 4.7f)
         {
-            var instance = Place(Environment + "BreakablePlatform.prefab", parent,
+            var instance = Place(Environment + "SenseWall.prefab", parent,
                 new Vector2(x, floor + height * .5f - .15f), new Vector3(1f, height, 1f), name);
-            var visual = instance.GetComponent<SpriteRenderer>();
-            visual.color = SoundColor;
-            PrefabUtility.RecordPrefabInstancePropertyModifications(visual);
-            return instance.GetComponent<BreakablePlatform>();
+            return instance.GetComponent<SensePlatform>();
         }
 
         private static void Gift(GameSettings settings, GameSession session, GodKind kind,
@@ -312,8 +309,8 @@ namespace DivineSenseEditor
             return new CooperativeLevelController.Checkpoint
             {
                 Zone = instance.GetComponent<Collider2D>(),
-                AngelSpawn = instance.transform.Find("Mortal 1 spawn"),
-                DevilSpawn = instance.transform.Find("Mortal 2 spawn")
+                AmbroSpawn = instance.transform.Find("Ambro spawn"),
+                SiaSpawn = instance.transform.Find("Sia spawn")
             };
         }
 
@@ -355,8 +352,8 @@ namespace DivineSenseEditor
             {
                 Trigger(root, new Vector2(0f, .64f), new Vector2(2.8f, 1.6f));
                 AddSprite("Inlay", root.transform, new Vector2(0f, .04f), new Vector2(2.72f, .12f), Gold, 2);
-                Marker("Mortal 1 spawn", root.transform, new Vector2(-.55f, .59f));
-                Marker("Mortal 2 spawn", root.transform, new Vector2(.55f, .59f));
+                Marker("Ambro spawn", root.transform, new Vector2(-.55f, .59f));
+                Marker("Sia spawn", root.transform, new Vector2(.55f, .59f));
             });
 
             EnsurePrefab("PressurePlate", root =>

@@ -3,6 +3,7 @@ namespace DivineSense { public sealed class PlayerStatusEffects : MonoBehaviour 
  public PlayerContext Owner; public float HiddenUntil,GrownUntil,ReversedUntil;
  public bool Hidden=>Owner.Session.Now<HiddenUntil;
  public bool Grown=>Owner.Session.Now<GrownUntil;
+ public bool ShieldedFromGodPowers => Grown && Owner.Session.Trial == TrialLevel.Arena;
  public bool Reversed=>Owner.Session.Now<ReversedUntil;
  const float BombFreezeDuration=3f;
  float frozenUntil;

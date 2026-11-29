@@ -35,12 +35,6 @@ namespace DivineSense { public sealed class PlayerInputReader : MonoBehaviour {
  jump.AddBinding("<Gamepad>/buttonSouth");
  ability.AddBinding("<Gamepad>/buttonEast");
  marker.AddBinding("<Gamepad>/leftStick");
- if(!Owner.Session||Owner.Session.Trial==TrialLevel.Prototype){
- move.AddBinding("<Gamepad>/dpad/x");
- move.AddBinding("<Joystick>/hat/x");
- marker.AddBinding("<Joystick>/hat");
- marker.AddBinding("<Gamepad>/dpad");
- }
  move.performed += ReadDashTap;
  move.canceled += ReadDashTap;
  RefreshDevices();

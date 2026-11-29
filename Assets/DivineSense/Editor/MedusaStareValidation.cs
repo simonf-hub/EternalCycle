@@ -5,15 +5,16 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.SceneManagement;
 namespace DivineSenseEditor {
  public static class MedusaStareValidation {
-  static bool runtime; static double started; static int stage; static float hitAt; static PlayerContext player;
+  static bool runtime; static double started; static int stage; static float hitAt; static PlayerContext player; static Keyboard keyboard;
   static Vector2 hitPosition;
   static RigidbodyConstraints2D originalConstraints;
   static RigidbodyInterpolation2D originalInterpolation;
   static bool sawFall, landedWhileStared;
   [InitializeOnLoadMethod] static void Resume(){if(SessionState.GetBool("StareValidation",false)){started=EditorApplication.timeSinceStartup;EditorApplication.update+=Tick;}}
-  public static void Run(){SessionState.SetBool("StareValidation",true);EditorSceneManager.OpenScene("Assets/Scenes/Archive/DivineSense_Arena.unity");EditorApplication.isPlaying=true;}
+  public static void Run(){SessionState.SetBool("StareValidation",true);EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);EditorApplication.isPlaying=true;}
   static void Check(bool ok,string message){if(!ok)throw new Exception(message);}
   static void CheckHorizontalLock(Rigidbody2D body)
   {
@@ -25,22 +26,35 @@ namespace DivineSenseEditor {
   public static void Tick(){try{
    if(EditorApplication.timeSinceStartup-started>60)throw new Exception("Stare validation timed out");
    if(!EditorApplication.isPlaying||EditorApplication.isCompiling)return;
-   if(!runtime){runtime=true;new GameObject("Medusa Validation Runner").AddComponent<MedusaStareValidationRunner>();EditorApplication.update-=Tick;return;}
-   var session=UnityEngine.Object.FindFirstObjectByType<GameSession>();if(!session)return;
+   if(!runtime){
+    runtime=true;
+    var settings=UnityEngine.Object.Instantiate(InputSystem.settings);
+    settings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+    settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
+    settings.updateMode=InputSettings.UpdateMode.ProcessEventsInDynamicUpdate;
+    InputSystem.settings=settings;
+    keyboard=InputSystem.AddDevice<Keyboard>();
+    keyboard.MakeCurrent();
+    var runner=new GameObject("Medusa Validation Runner");
+    UnityEngine.Object.DontDestroyOnLoad(runner);
+    runner.AddComponent<MedusaStareValidationRunner>();
+    EditorApplication.update-=Tick;
+    SceneManager.LoadSceneAsync("Level_1");
+    return;
+   }
+   var session=UnityEngine.Object.FindFirstObjectByType<GameSession>();if(!session||!session.IsPlaying)return;
    if(stage==0){
-    InputSystem.settings=UnityEngine.Object.Instantiate(InputSystem.settings);
-    InputSystem.settings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
-    InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
-    UnityEngine.Object.FindFirstObjectByType<MatchSetupController>().Begin(ActiveKind.Sight,MovementKind.Touch,ActiveKind.Sound,MovementKind.Taste);
-    UnityEngine.Object.FindFirstObjectByType<PlatformSpawner>().enabled=false;
+    var spawner=session.GetComponent<PlatformSpawner>();
+    var dais=spawner.Root.Find("Starting Dais");
+    Check(dais,"Level_1 needs its Starting Dais");
+    spawner.enabled=false;
     UnityEngine.Object.FindFirstObjectByType<GodDirector>().enabled=false;
-    foreach(var platform in UnityEngine.Object.FindObjectsByType<PlatformScroller>(FindObjectsSortMode.None)){
-     if(platform.name!="Starting Dais")UnityEngine.Object.Destroy(platform.gameObject);else platform.enabled=false;
+    foreach(var platform in spawner.Root.GetComponentsInChildren<PlatformScroller>()){
+     if(platform.transform!=dais)platform.gameObject.SetActive(false);else platform.enabled=false;
     }
-    foreach(var follower in UnityEngine.Object.FindObjectsByType<FollowerCollectible>(FindObjectsSortMode.None))UnityEngine.Object.Destroy(follower.gameObject);
     session.Settings.SceneFlipInterval=1000;session.Settings.ScrollSpeed=0;
-    player=session.Registry.Players[0];player.Motor.Teleport(new Vector2(-1,3),true);
-    session.Registry.Players[1].Motor.Teleport(new Vector2(6,-3),true);
+    player=session.Registry.Players[0];player.Motor.Teleport((Vector2)dais.position+new Vector2(-1f,8f),true);
+    var other=session.Registry.Players[1];other.Motor.enabled=false;other.Motor.Body.simulated=false;other.Life.enabled=false;
     Rigidbody2D body=player.Motor.Body;
     hitAt=session.Now;
     hitPosition=body.position;
@@ -56,8 +70,7 @@ namespace DivineSenseEditor {
     Check(player.Status.Frozen,"Stare did not take effect on hit");
     CheckHorizontalLock(body);
     Check(Mathf.Approximately(body.linearVelocity.y,3f),"Stare interrupted existing vertical momentum");
-    if(Keyboard.current==null)InputSystem.AddDevice<Keyboard>();
-    InputSystem.QueueStateEvent(Keyboard.current,new KeyboardState(Key.A,Key.W,Key.S));InputSystem.Update();
+    InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.A,Key.W,Key.S));InputSystem.Update();
     stage=1;
    }
    if(stage==1){
@@ -83,10 +96,10 @@ namespace DivineSenseEditor {
     Check(player.CanAct&&body.constraints==originalConstraints&&body.interpolation==originalInterpolation,
      "Normal physics did not resume after Stare");
     Check(player.Input.Horizontal<-.5f&&Mathf.Abs(body.linearVelocity.x+player.Settings.MoveSpeed)<.02f,
-     "Movement did not resume cleanly after Stare");
+     $"Movement did not resume cleanly after Stare (key {keyboard.aKey.isPressed}, input {player.Input.Horizontal:F2}, speed {body.linearVelocity.x:F2})");
     Check(!player.Input.Held&&!player.Input.TakeJump()&&!player.Input.TakeAbility()&&player.Abilities.Cooldown==0,
      "Held jump or ability replayed on expiry");
-    InputSystem.QueueStateEvent(Keyboard.current,new KeyboardState());
+    InputSystem.QueueStateEvent(keyboard,new KeyboardState());
     Debug.Log("MEDUSA_STARE_VALIDATION_OK: horizontal lock, preserved vertical momentum, gravity and landing during Stare, input and knockback suppressed, three-second expiry");
     SessionState.SetBool("StareValidation",false);EditorApplication.Exit(0);
    }

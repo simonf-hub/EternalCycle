@@ -10,13 +10,17 @@ namespace MicroSense
         public static Matrix4x4 ApplyScale(out Vector2 canvasSize)
         {
             Matrix4x4 previousMatrix = GUI.matrix;
-            float scale = Mathf.Max(
+            canvasSize = GetCanvasSize(out float scale);
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f)) * previousMatrix;
+            return previousMatrix;
+        }
+
+        internal static Vector2 GetCanvasSize(out float scale)
+        {
+            scale = Mathf.Max(
                 0.01f,
                 Mathf.Min(Screen.width / ReferenceWidth, Screen.height / ReferenceHeight));
-
-            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f)) * previousMatrix;
-            canvasSize = new Vector2(Screen.width / scale, Screen.height / scale);
-            return previousMatrix;
+            return new Vector2(Screen.width / scale, Screen.height / scale);
         }
     }
 }

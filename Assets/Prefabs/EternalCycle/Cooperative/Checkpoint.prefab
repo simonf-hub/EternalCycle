@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6723477253396842847}
   m_Layer: 0
-  m_Name: Mortal 2 spawn
+  m_Name: Sia spawn
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -133,7 +133,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5501081106844706034}
   m_Layer: 0
-  m_Name: Mortal 1 spawn
+  m_Name: Ambro spawn
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

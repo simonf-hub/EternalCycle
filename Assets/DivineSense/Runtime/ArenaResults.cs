@@ -11,12 +11,13 @@ namespace DivineSense
         private const float ExitDuration = 0.45f;
 
         private readonly Contestant[] contestants = new Contestant[2];
+        private readonly ArenaScoreDisplay scoreDisplay = new();
         private TrialContinueInput continueInput;
         private Action onComplete;
         private float startedAt;
         private float exitStartedAt = -1f;
         private string verdict;
-        private GUIStyle hudScore, nameStyle, scoreStyle, caption, verdictStyle, prompt;
+        private GUIStyle nameStyle, verdictStyle, prompt;
 
         internal void Play(GameSession session, Action complete)
         {
@@ -88,29 +89,19 @@ namespace DivineSense
             Vector2 avatarTarget = center + new Vector2(side * 310f, 12f);
             contestant.DrawAvatar(canvas, avatarTarget, movement, opacity);
 
-            Rect labelRect = HUDController.FollowerLabelRect(player);
-            Vector2 hudScale = new Vector2(canvas.x / 1280f, canvas.y / 800f);
+            Rect scoreRect = HUDController.ScoreLabelRect(player, canvas);
             Vector2 scoreTarget = center + new Vector2(side * 140f, 12f);
-            Vector2 scoreCenter = Vector2.Lerp(Vector2.Scale(labelRect.center, hudScale), scoreTarget, movement);
+            Vector2 scoreCenter = Vector2.Lerp(scoreRect.center, scoreTarget, movement);
             float scoreReveal = Mathf.SmoothStep(0f, 1f, (movement - 0.15f) / 0.65f);
+            scoreRect.size = Vector2.Lerp(scoreRect.size, new Vector2(208f, 62f), movement);
+            scoreRect.center = scoreCenter;
 
-            string name = LocalGamepads.ContestantName(player);
             Color color = HUDController.FollowerColor(player);
-            color.a = (1f - scoreReveal) * opacity;
-            GUI.color = color;
-            // Start in the same coordinate space as the gameplay HUD, then crossfade into the results typography.
-            Matrix4x4 previousMatrix = GUI.matrix;
-            GUI.matrix = Matrix4x4.Scale(new Vector3(hudScale.x, hudScale.y, 1f)) * previousMatrix;
-            labelRect.center = new Vector2(scoreCenter.x / hudScale.x, scoreCenter.y / hudScale.y);
-            GUI.Label(labelRect, name + "   " + contestant.ScoreText + " followers", hudScore);
-            GUI.matrix = previousMatrix;
-
+            color.a = opacity;
+            scoreDisplay.Draw(scoreRect, contestant.Score, color, Time.unscaledTime);
             color.a = scoreReveal * opacity;
             GUI.color = color;
-            GUI.Label(Centered(scoreCenter, -54f, 27f), name, nameStyle);
-            GUI.Label(Centered(scoreCenter, -30f, 62f), contestant.ScoreText, scoreStyle);
-            GUI.color = new Color(0.82f, 0.80f, 0.78f, scoreReveal * opacity);
-            GUI.Label(Centered(scoreCenter, 32f, 27f), "FOLLOWERS", caption);
+            GUI.Label(Centered(scoreCenter, -63f, 27f), LocalGamepads.ContestantName(player), nameStyle);
         }
 
         private static Rect Centered(Vector2 center, float offsetY, float height)
@@ -118,13 +109,10 @@ namespace DivineSense
 
         private void InitializeStyles()
         {
-            if (scoreStyle != null)
+            if (nameStyle != null)
                 return;
 
-            hudScore = Label(18);
             nameStyle = Label(21, FontStyle.Bold);
-            scoreStyle = Label(49, FontStyle.Bold);
-            caption = Label(14);
             verdictStyle = Label(30, FontStyle.Bold);
             prompt = Label(17, FontStyle.Bold);
         }
@@ -141,7 +129,6 @@ namespace DivineSense
         private sealed class Contestant
         {
             internal readonly int Score;
-            internal readonly string ScoreText;
             private readonly SpriteLayer[] layers;
             private readonly Vector2 arenaCenter;
             private readonly float arenaHeight;
@@ -150,7 +137,6 @@ namespace DivineSense
             internal Contestant(PlayerContext player, Camera camera)
             {
                 Score = player.Score.Total;
-                ScoreText = Score.ToString();
                 var renderers = (SpriteRenderer[])player.Visuals.Renderers.Clone();
                 Array.Sort(renderers, (a, b) => a.sortingOrder.CompareTo(b.sortingOrder));
                 layers = new SpriteLayer[renderers.Length];

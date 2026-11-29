@@ -15,6 +15,6 @@ public enum GodKind
     Ares = 6,
     Hera = 7
 }
-public enum ActiveKind { Sight, Sound }
+public enum ActiveKind { Sight, Sound, None }
 public enum MovementKind { Touch, Taste }
 }
