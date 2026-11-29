@@ -11,25 +11,41 @@ namespace DivineSense
 
         public event Action<ActiveKind> Activated;
         internal event Action Cast;
+        internal event Action<PlayerContext, GodKind> BlessingGranted;
 
+        internal LevelZeroBlessings TutorialBlessings { get; set; }
         public GodKind? Blessing { get; private set; }
         public float Cooldown => Owner.EquippedLoadout == null
             ? 0f : Mathf.Max(0f, Owner.EquippedLoadout.ActiveReadyAt - Owner.Session.Now);
-        internal bool IsReady => Owner.Session.Trial == TrialLevel.Arena
+        private bool UsesBlessings => Owner.Session.Trial == TrialLevel.Arena || TutorialBlessings;
+        internal bool IsReady => UsesBlessings
             ? Blessing.HasValue
             : Owner.EquippedLoadout is { ActiveKind: not ActiveKind.None } && Cooldown <= 0f;
 
-        internal void GrantBlessing(GodKind kind) => Blessing = kind;
+        internal void GrantBlessing(GodKind kind)
+        {
+            Blessing = kind;
+            BlessingGranted?.Invoke(Owner, kind);
+        }
+
+        internal void ClearBlessing() => Blessing = null;
 
         public void TryActivateActive()
         {
-            if (!Owner.CanAct || Owner.Status.Frozen || !IsReady) return;
+            if (!Owner.CanAct || Owner.Status.Frozen) return;
+            if (!IsReady)
+            {
+                if (TutorialBlessings)
+                    TutorialBlessings.TryAcquire(Owner);
+                return;
+            }
 
-            if (Owner.Session.Trial == TrialLevel.Arena)
+            if (UsesBlessings)
             {
                 GodKind kind = Blessing.Value;
-                Blessing = null;
-                GodPickup.ApplyPowerUp(kind, Owner, Owner.Session.transform);
+                ClearBlessing();
+                Transform effectsRoot = TutorialBlessings ? TutorialBlessings.EffectsRoot : Owner.Session.transform;
+                GodPickup.ApplyPowerUp(kind, Owner, effectsRoot);
             }
             else
             {

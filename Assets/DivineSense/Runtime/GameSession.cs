@@ -23,19 +23,25 @@ namespace DivineSense
         private float crumbleDelayOverride;
 
         public MatchState State { get; private set; }
-        public bool IsPlaying => State == MatchState.Playing;
+        public bool IsPlaying => State == MatchState.Playing && !tutorialSuspended;
         public bool IsPuzzle => Trial == TrialLevel.Tutorial || Trial == TrialLevel.Cooperative;
         public float Now { get; private set; }
         public string Result { get; private set; }
         public bool IsShowingResults => results != null && results.enabled;
-        public bool IsShowingControllerGuide => narrative != null && narrative.enabled && narrative.IsShowingControllerGuide;
-        public bool IsShowingNarrative => narrative != null && narrative.enabled && !narrative.IsShowingControllerGuide;
+        public bool IsShowingControllerGuide => tutorialPresentation
+            ? tutorialPresentation.IsShowingControllerGuide
+            : narrative != null && narrative.enabled && narrative.IsShowingControllerGuide;
+        public bool IsShowingNarrative => tutorialPresentation
+            ? tutorialPresentation.IsShowingNarrative
+            : narrative != null && narrative.enabled && !narrative.IsShowingControllerGuide;
         public event Action<string> Finished;
 
         private TrialStory story;
+        private LevelZeroPresentation tutorialPresentation;
         private NarrativeSequence narrative;
         private ArenaResults results;
         private TrialContinueInput completionInput;
+        private bool tutorialSuspended;
 
         private void Awake()
         {
@@ -43,6 +49,8 @@ namespace DivineSense
             if (crumbleDelayOverride > 0f)
                 Settings.CrumbleDelay = crumbleDelayOverride;
             story = Resources.Load<TrialStory>("TrialStory");
+            if (Trial == TrialLevel.Tutorial)
+                tutorialPresentation = GetComponent<LevelZeroPresentation>();
         }
 
         private void Start()
@@ -73,7 +81,9 @@ namespace DivineSense
 
         public void BeginCooperativeLevel(Action start)
         {
-            if (Trial == TrialLevel.Tutorial)
+            if (tutorialPresentation)
+                tutorialPresentation.PlayOpening(start);
+            else if (Trial == TrialLevel.Tutorial)
                 Present(story?.Opening, start, controllerGuide: Resources.Load<Texture2D>("Controller-Guide"));
             else
                 start();
@@ -86,10 +96,28 @@ namespace DivineSense
 
             Result = Trial == TrialLevel.Tutorial ? "Tutorial complete" : "Trials complete";
             EndPlay();
-            if (Trial == TrialLevel.Tutorial)
+            if (tutorialPresentation)
+                tutorialPresentation.PlayZeus(() => SceneManager.LoadScene(ArenaScene));
+            else if (Trial == TrialLevel.Tutorial)
                 Present(story?.ZeusTransition, () => SceneManager.LoadScene(ArenaScene), fadeIn: true);
             else
                 completionInput.Reset();
+        }
+
+        internal void SetTutorialSuspended(bool suspended)
+        {
+            if (Trial != TrialLevel.Tutorial || State != MatchState.Playing || tutorialSuspended == suspended)
+                return;
+
+            tutorialSuspended = suspended;
+            foreach (PlayerContext player in Registry.Players)
+            {
+                player.Input.DiscardActions();
+                if (suspended)
+                    player.Motor.Freeze();
+                else
+                    player.Motor.Begin();
+            }
         }
 
         public void FinishRound()

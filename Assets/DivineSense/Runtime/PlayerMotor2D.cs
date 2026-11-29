@@ -4,6 +4,7 @@ namespace DivineSense { public sealed class PlayerMotor2D : MonoBehaviour {
  public PlayerContext Owner; public Rigidbody2D Body; public BoxCollider2D Collider;
  public Transform BodyVisual; public GlideAbility Glide; public DoubleJumpAbility DoubleJump;
  internal event Action DashStepped, Teleported;
+ internal event Action DoubleJumped;
  public bool Grounded {get;private set;} bool extraUsed,jumpUsed; float impulse; Vector2 queued;
  readonly ContactPoint2D[] contacts=new ContactPoint2D[16]; float size=1;
  readonly Collider2D[] placementHits = new Collider2D[1];
@@ -29,6 +30,7 @@ namespace DivineSense { public sealed class PlayerMotor2D : MonoBehaviour {
  bool secondJump = jumpUsed;
  if(secondJump)extraUsed=true;
  jumpUsed=true;v.y=DoubleJump.JumpVelocity(Owner,secondJump)+Mathf.Max(0,support);Grounded=false;
+ if(secondJump)DoubleJumped?.Invoke();
  }
  float direction=Owner.Input.Horizontal*(Owner.Status.Reversed?-1:1);
  impulse+=queued.x;v.y+=queued.y;queued=Vector2.zero;

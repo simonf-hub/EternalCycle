@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace DivineSense
 {
-    [RequireComponent(typeof(GodDirector))]
+    [RequireComponent(typeof(GameSession))]
     public sealed class ArenaBlessingFlames : MonoBehaviour
     {
         [SerializeField] private Sprite athenaFlame;
@@ -11,15 +11,20 @@ namespace DivineSense
         [SerializeField] private Sprite aresFlame;
 
         private readonly FlameBurst[] bursts = new FlameBurst[2];
-        private GodDirector gods;
+        private GameSession session;
 
-        private void Awake() => gods = GetComponent<GodDirector>();
+        private void Awake() => session = GetComponent<GameSession>();
 
-        private void OnEnable() => gods.Blessed += ShowBlessing;
+        private void OnEnable()
+        {
+            foreach (PlayerContext player in session.Registry.Players)
+                player.Abilities.BlessingGranted += ShowBlessing;
+        }
 
         private void OnDisable()
         {
-            gods.Blessed -= ShowBlessing;
+            foreach (PlayerContext player in session.Registry.Players)
+                player.Abilities.BlessingGranted -= ShowBlessing;
             foreach (FlameBurst burst in bursts)
                 burst?.Hide();
         }
@@ -37,13 +42,13 @@ namespace DivineSense
             if (!sprite) return;
 
             FlameBurst burst = bursts[player.Id] ??= new FlameBurst(transform, player);
-            burst.Play(sprite, gods.Session.Now);
+            burst.Play(sprite, session.Now);
         }
 
         private void LateUpdate()
         {
             foreach (FlameBurst burst in bursts)
-                burst?.Draw(gods.Session.Now, gods.Session.IsPlaying);
+                burst?.Draw(session.Now, session.IsPlaying);
         }
 
         private sealed class FlameBurst

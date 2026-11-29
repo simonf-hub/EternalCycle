@@ -16,12 +16,21 @@ namespace DivineSenseEditor
     public static class FinalCampaignValidation
     {
         private const string PendingKey = "FinalCampaignValidation.Pending";
+        private const string StartedKey = "FinalCampaignValidation.Started";
+        private const string PlayAttemptsKey = "FinalCampaignValidation.PlayAttempts";
+        private const string TutorialPath = "Assets/Scenes/Level_0.unity";
+        private const double StartupQuietSeconds = 2;
+        private static double readyAt;
 
         [InitializeOnLoadMethod]
         private static void Resume()
         {
-            if (SessionState.GetBool(PendingKey, false))
-                EditorApplication.update += Attach;
+            if (!SessionState.GetBool(PendingKey, false))
+                return;
+
+            readyAt = EditorApplication.timeSinceStartup + StartupQuietSeconds;
+            EditorApplication.update -= PreparePlayMode;
+            EditorApplication.update += PreparePlayMode;
         }
 
         public static void Run()
@@ -30,7 +39,7 @@ namespace DivineSenseEditor
             {
                 string[] expected =
                 {
-                    "Assets/Scenes/Level_0.unity",
+                    TutorialPath,
                     "Assets/Scenes/Level_1.unity",
                     "Assets/Scenes/Level_2.unity"
                 };
@@ -40,10 +49,10 @@ namespace DivineSenseEditor
                     Require(scenes[i].enabled && scenes[i].path == expected[i],
                         $"Build slot {i} must be enabled and use {expected[i]}.");
 
-                EditorSceneManager.OpenScene(expected[0]);
+                SessionState.SetFloat(StartedKey, (float)EditorApplication.timeSinceStartup);
+                SessionState.SetInt(PlayAttemptsKey, 0);
                 SessionState.SetBool(PendingKey, true);
-                EditorApplication.update += Attach;
-                EditorApplication.isPlaying = true;
+                Resume();
             }
             catch (Exception error)
             {
@@ -51,13 +60,42 @@ namespace DivineSenseEditor
             }
         }
 
-        private static void Attach()
+        private static void PreparePlayMode()
         {
-            if (!EditorApplication.isPlaying || EditorApplication.isCompiling)
-                return;
+            try
+            {
+                double now = EditorApplication.timeSinceStartup;
+                if (now - SessionState.GetFloat(StartedKey, (float)now) > 60)
+                    throw new TimeoutException("Campaign validation could not start Play Mode.");
+                if (EditorApplication.isCompiling || EditorApplication.isUpdating)
+                {
+                    readyAt = now + StartupQuietSeconds;
+                    return;
+                }
+                if (now < readyAt)
+                    return;
 
-            EditorApplication.update -= Attach;
-            new GameObject("Final Campaign Validation").AddComponent<FinalCampaignValidationRunner>();
+                if (EditorApplication.isPlaying)
+                {
+                    EditorApplication.update -= PreparePlayMode;
+                    if (!UnityEngine.Object.FindAnyObjectByType<FinalCampaignValidationRunner>())
+                        new GameObject("Final Campaign Validation").AddComponent<FinalCampaignValidationRunner>();
+                    return;
+                }
+                if (EditorApplication.isPlayingOrWillChangePlaymode)
+                    return;
+
+                int attempts = SessionState.GetInt(PlayAttemptsKey, 0);
+                Require(attempts < 3, "Unity repeatedly left Play Mode before campaign validation could start.");
+                SessionState.SetInt(PlayAttemptsKey, attempts + 1);
+                EditorSceneManager.OpenScene(TutorialPath);
+                readyAt = now + StartupQuietSeconds;
+                EditorApplication.isPlaying = true;
+            }
+            catch (Exception error)
+            {
+                Exit(error);
+            }
         }
 
         internal static void Require(bool condition, string message)
@@ -68,10 +106,11 @@ namespace DivineSenseEditor
 
         internal static void Exit(Exception error = null)
         {
+            EditorApplication.update -= PreparePlayMode;
             SessionState.SetBool(PendingKey, false);
             if (error == null)
                 Debug.Log("FINAL_CAMPAIGN_VALIDATION_OK: build order, controller guide, opening, A/left-stick/B controls, " +
-                    "tutorial exit and gifts, Zeus transition, timed arena blessings and Zeus shield, timed arena results, " +
+                    "tutorial movement, checkpoints, crumbles, blessings and Zeus transition, arena blessings, shield and results, " +
                     "Athena transition, co-op gates and exit, replay.");
             else
                 Debug.LogException(error);
@@ -85,6 +124,7 @@ namespace DivineSenseEditor
         private readonly List<InputDevice> disabledDevices = new List<InputDevice>();
         private InputSettings originalSettings, validationSettings;
         private Gamepad first, second;
+        private Keyboard keyboard;
         private double started;
         private string milestone = "controller guide";
         private bool finished;
@@ -92,6 +132,7 @@ namespace DivineSenseEditor
         private IEnumerator Start()
         {
             DontDestroyOnLoad(gameObject);
+            Debug.Log("Running campaign validation in Play Mode.");
             started = EditorApplication.timeSinceStartup;
             IEnumerator steps = Verify();
             while (!finished)
@@ -122,7 +163,7 @@ namespace DivineSenseEditor
 
         private void Update()
         {
-            if (!finished && EditorApplication.timeSinceStartup - started > 30)
+            if (!finished && EditorApplication.timeSinceStartup - started > 50)
                 Finish(new TimeoutException($"Campaign validation stalled at {milestone}."));
         }
 
@@ -134,52 +175,17 @@ namespace DivineSenseEditor
             TrialStory story = Resources.Load<TrialStory>("TrialStory");
             FinalCampaignValidation.Require(story, "The campaign could not load its editable TrialStory asset.");
             GameSession tutorial = CheckScene("Level_0", TrialLevel.Tutorial, playing: false);
-            foreach (object step in DismissControllerGuide(tutorial, first))
+            foreach (object step in DismissControllerGuide(tutorial, TapAbility(first)))
                 yield return step;
 
             milestone = "opening";
             foreach (object step in AdvanceStory(tutorial, story.Opening.Count, first))
                 yield return step;
-            CheckScene("Level_0", TrialLevel.Tutorial, playing: true);
 
-            milestone = "tutorial controller controls";
-            PlayerContext ambro = tutorial.Registry.Players[0];
-            PlayerContext sia = tutorial.Registry.Players[1];
-            InputSystem.QueueStateEvent(first, new GamepadState().WithButton(GamepadButton.DpadRight));
-            yield return null;
-            yield return null;
-            FinalCampaignValidation.Require(Mathf.Abs(ambro.Input.Horizontal) < 0.01f,
-                "D-pad movement must be ignored in the final campaign.");
-
-            bool castSight = false;
-            ambro.Abilities.Activated += sense => castSight = sense == ActiveKind.Sight;
-            InputSystem.QueueStateEvent(first,
-                new GamepadState { leftStick = new Vector2(0.8f, 0) }.WithButton(GamepadButton.East));
-            yield return null;
-            yield return null;
-            yield return new WaitForFixedUpdate();
-            FinalCampaignValidation.Require(ambro.Input.Horizontal > 0.5f && Mathf.Abs(sia.Input.Horizontal) < 0.01f,
-                "The first controller's left stick must move only Ambro.");
-            FinalCampaignValidation.Require(castSight, "The first controller's B button did not cast Sight.");
-            InputSystem.QueueStateEvent(first, new GamepadState());
-            yield return null;
-            yield return null;
-
-            milestone = "tutorial jump";
-            yield return new WaitUntil(() => ambro.Motor.Grounded);
-            InputSystem.QueueStateEvent(first, new GamepadState().WithButton(GamepadButton.South));
-            for (int step = 0; step < 8 && ambro.Motor.Body.linearVelocity.y < 1f; step++)
-                yield return new WaitForFixedUpdate();
-            FinalCampaignValidation.Require(ambro.Motor.Body.linearVelocity.y > 1f,
-                "The first controller's A button did not jump from the tutorial floor.");
-            InputSystem.QueueStateEvent(first, new GamepadState());
-
-            milestone = "tutorial exit";
-            foreach (object step in ClearCooperativeLayout(tutorial))
+            foreach (object step in ClearTutorial(tutorial))
                 yield return step;
 
             milestone = "Zeus transition";
-            yield return new WaitForSecondsRealtime(0.55f);
             foreach (object step in AdvanceStory(tutorial, story.ZeusTransition.Count, second))
                 yield return step;
             yield return new WaitUntil(() => SceneManager.GetActiveScene().name == "Level_1");
@@ -228,14 +234,13 @@ namespace DivineSenseEditor
             yield return new WaitUntil(() => SceneManager.GetActiveScene().name == "Level_0");
             yield return null;
             GameSession replay = CheckScene("Level_0", TrialLevel.Tutorial, playing: false);
-            foreach (object step in DismissControllerGuide(replay, second))
+            foreach (object step in DismissControllerGuide(replay, TapSpace()))
                 yield return step;
-
-            milestone = "optional tutorial gifts";
             foreach (object step in AdvanceStory(replay, story.Opening.Count, first))
                 yield return step;
-            foreach (object step in CollectTutorialGifts(replay))
-                yield return step;
+            FinalCampaignValidation.Require(replay.GetComponent<LevelZeroPresentation>().IsShowingTutorial &&
+                replay.GetComponent<LevelZeroBlessings>().AcquiredCount == 0,
+                "A replay must start with fresh movement practice and blessings.");
         }
 
         private static void CheckArenaObstacles(GameSession arena)
@@ -394,29 +399,215 @@ namespace DivineSenseEditor
             yield return null;
         }
 
+        private IEnumerable<object> ClearTutorial(GameSession session)
+        {
+            var course = session.GetComponent<LevelZeroCourse>();
+            var presentation = session.GetComponent<LevelZeroPresentation>();
+            var blessings = session.GetComponent<LevelZeroBlessings>();
+            var ambro = session.Registry.Players[0];
+            var sia = session.Registry.Players[1];
+            var gate1 = FindGate(course, 1);
+            var gate2 = FindGate(course, 2);
+            var gate3 = FindGate(course, 3);
+
+            milestone = "movement lesson";
+            FinalCampaignValidation.Require(presentation.IsShowingTutorial && !session.IsPlaying && !gate1.enabled,
+                "The movement lesson must pause with the exit gate already open.");
+            foreach (object step in TapSpace())
+                yield return step;
+            CheckScene("Level_0", TrialLevel.Tutorial, playing: true);
+
+            InputSystem.QueueStateEvent(first, new GamepadState().WithButton(GamepadButton.DpadRight));
+            yield return null;
+            FinalCampaignValidation.Require(Mathf.Abs(ambro.Input.Horizontal) < .01f,
+                "D-pad movement must be ignored in the campaign.");
+
+            milestone = "Ambro glide";
+            InputSystem.QueueStateEvent(first, new GamepadState());
+            Place(ambro, new Vector2(3.8f, course.Spawn(0, 0).y));
+            yield return new WaitUntil(() => ambro.Motor.Grounded);
+            QueueMovement(first, right: true, jump: true);
+            yield return new WaitUntil(() => ambro.Motor.Body.linearVelocity.y > 1f);
+            FinalCampaignValidation.Require(ambro.Input.Horizontal > .5f && Mathf.Abs(sia.Input.Horizontal) < .01f,
+                "The first controller's left stick must move only Ambro.");
+            yield return new WaitUntil(() => ambro.Motor.Glide.Charging);
+            yield return new WaitUntil(() => ambro.Endpoint.x > 11f);
+            QueueMovement(first);
+            yield return null;
+
+            milestone = "Ambro up-dash";
+            Place(ambro, new Vector2(12.25f, -1.71f));
+            yield return new WaitUntil(() => ambro.Motor.Grounded);
+            QueueMovement(first, right: true, jump: true);
+            yield return new WaitUntil(() => ambro.Motor.Glide.Charge01 >= .2f);
+            QueueMovement(first, right: true);
+            yield return new WaitUntil(() => ambro.Endpoint.x > 18f);
+            QueueMovement(first);
+            yield return null;
+            FinalCampaignValidation.Require(!gate1.enabled, "The exit gate must stay open before Sia uses her abilities.");
+
+            milestone = "Sia forward dash";
+            Place(sia, new Vector2(4.18f, course.Spawn(0, 1).y));
+            yield return new WaitUntil(() => sia.Motor.Grounded);
+            QueueMovement(second, right: true, jump: true);
+            yield return null;
+            QueueMovement(second, jump: true);
+            yield return null;
+            QueueMovement(second, right: true, jump: true);
+            yield return new WaitUntil(() => sia.Motor.Body.linearVelocity.x > sia.Settings.MoveSpeed + 1f);
+            yield return new WaitUntil(() => sia.Endpoint.x > 10.75f);
+            QueueMovement(second);
+            yield return null;
+
+            milestone = "Sia double jump";
+            Place(sia, new Vector2(12.25f, -1.71f));
+            yield return new WaitUntil(() => sia.Motor.Grounded);
+            QueueMovement(second, right: true, jump: true);
+            yield return new WaitUntil(() => sia.Motor.Body.linearVelocity.y > 1f);
+            QueueMovement(second, right: true);
+            yield return new WaitUntil(() => sia.Motor.Body.linearVelocity.y < 4f);
+            QueueMovement(second, right: true, jump: true);
+            yield return new WaitUntil(() => sia.Endpoint.x > 16f);
+            QueueMovement(second);
+
+            milestone = "temporary platform lesson";
+            QueueMovement(first, right: true);
+            QueueMovement(second, right: true);
+            yield return new WaitUntil(() => presentation.IsShowingTutorial);
+            QueueMovement(first);
+            QueueMovement(second);
+            FinalCampaignValidation.Require(!session.IsPlaying && gate2.enabled,
+                "The temporary-platform popup must pause gameplay before the next gate can open.");
+            foreach (object step in TapAbility(second))
+                yield return step;
+            Place(ambro, new Vector2(course.Spawn(1, 0).x, course.FallHeight - .5f));
+            yield return null;
+            yield return null;
+            FinalCampaignValidation.Require(session.IsPlaying &&
+                Vector2.Distance(ambro.Endpoint, course.Spawn(1, 0)) < .4f,
+                "A fall must return the mortal to the current area's checkpoint.");
+
+            milestone = "temporary platforms crumble after landing";
+            var platforms = course.GetComponentsInChildren<CrumblingPlatform>();
+            FinalCampaignValidation.Require(platforms.Length > 0 && platforms.Length == course.CrumbleCount,
+                "Every temporary platform in the second area must be tracked.");
+            for (int i = 0; i < platforms.Length; i++)
+            {
+                var platform = platforms[i];
+                var bounds = platform.GetComponent<Collider2D>().bounds;
+                bool landed = false;
+                platform.Started += () => landed = true;
+                Place(ambro, new Vector2(bounds.center.x, bounds.max.y + .8f));
+                yield return new WaitUntil(() => landed);
+                FinalCampaignValidation.Require(platform && gate2.enabled, "Landing must start the delay before breaking the platforms.");
+                yield return new WaitUntil(() => !platform);
+                FinalCampaignValidation.Require(course.CrumbledCount == i + 1, "The platform must count only after it breaks.");
+            }
+            yield return null;
+            FinalCampaignValidation.Require(!gate2.enabled && gate3.enabled,
+                "The next gate must open after every temporary platform has crumbled.");
+
+            milestone = "blessing hall acquisition and casting";
+            Vector2 hall = course.BlessingHall.position;
+            Place(ambro, hall + new Vector2(-1f, .6f));
+            Place(sia, hall + new Vector2(-2.5f, .6f));
+            QueueMovement(first, right: true);
+            QueueMovement(second, right: true);
+            yield return new WaitUntil(() => course.EnteredArea(2, ambro) && course.EnteredArea(2, sia));
+            QueueMovement(first);
+            QueueMovement(second);
+            yield return null;
+
+            foreach (object step in CheckTutorialBlessings(session, blessings, hall.y + .6f))
+                yield return step;
+            FinalCampaignValidation.Require(blessings.AllAcquired && !gate3.enabled,
+                "Receiving each distinct blessing must open the gate to Zeus.");
+
+            milestone = "both mortals approach Zeus";
+            Vector2 zeus = course.ZeusLocation.position;
+            Place(ambro, zeus + new Vector2(-1f, .6f));
+            Place(sia, zeus + new Vector2(-7f, .6f));
+            yield return null;
+            yield return null;
+            FinalCampaignValidation.Require(session.IsPlaying && !session.IsShowingNarrative &&
+                !ambro.Abilities.Blessing.HasValue && !sia.Abilities.Blessing.HasValue,
+                "Zeus must wait for both mortals, and leaving the hall must clear held blessings.");
+            var arenaZeus = blessings.transform.Find("Zeus · Trial Entrance").GetComponent<SpriteRenderer>();
+            bool hallVisible = Array.Exists(new[] { "Hera", "Athena", "Ares", "Zeus" },
+                name => blessings.transform.Find(name).gameObject.activeInHierarchy);
+            FinalCampaignValidation.Require(arenaZeus.sprite && arenaZeus.gameObject.activeInHierarchy &&
+                !hallVisible,
+                "Zeus must be the only god visible in the final area.");
+            Place(sia, zeus + new Vector2(-2.25f, .6f));
+            yield return new WaitUntil(() => session.IsShowingNarrative);
+            FinalCampaignValidation.Require(session.State == MatchState.Finished && !session.IsPlaying,
+                "Approaching Zeus together must freeze gameplay and start the final dialogue.");
+        }
+
+        private IEnumerable<object> CheckTutorialBlessings(GameSession session, LevelZeroBlessings blessings, float floorY)
+        {
+            var ambro = session.Registry.Players[0];
+            var sia = session.Registry.Players[1];
+            var kinds = new[] { GodKind.Hera, GodKind.Athena, GodKind.Ares, GodKind.Zeus };
+            foreach (GodKind kind in kinds)
+            {
+                var portrait = blessings.transform.Find(kind.ToString()).GetComponent<SpriteRenderer>();
+                FinalCampaignValidation.Require(portrait.sprite && portrait.gameObject.activeInHierarchy,
+                    $"The blessing hall is missing {kind}'s portrait.");
+                float x = portrait.bounds.center.x;
+                var learner = kind == GodKind.Ares ? sia : ambro;
+                var partner = learner == ambro ? sia : ambro;
+                var pad = learner == ambro ? first : second;
+                Place(learner, new Vector2(x, floorY));
+                Place(partner, new Vector2(x - 2f, floorY));
+                int count = blessings.AcquiredCount;
+                foreach (object step in TapAbility(pad))
+                    yield return step;
+                FinalCampaignValidation.Require(blessings.AcquiredCount == count + 1 && learner.Abilities.Blessing == kind,
+                    $"B must receive {kind}'s blessing while nearby with an empty slot.");
+
+                if (kind != GodKind.Hera && kind != GodKind.Athena)
+                    continue;
+                float castAt = session.Now;
+                foreach (object step in TapAbility(pad))
+                    yield return step;
+                FinalCampaignValidation.Require(!learner.Abilities.Blessing.HasValue && blessings.AcquiredCount == count + 1,
+                    "Casting must clear the held slot and preserve the lesson's progress.");
+                foreach (object step in kind == GodKind.Hera
+                    ? CheckHeraPull(session, learner, partner, castAt, x - 2f)
+                    : CheckAthenaSwap(session, learner, partner, castAt, x))
+                    yield return step;
+            }
+        }
+
+        private static BoxCollider2D FindGate(LevelZeroCourse course, int area) =>
+            Array.Find(course.GetComponentsInChildren<BoxCollider2D>(), collider => collider.name == $"Area {area} gate");
+
+        private static void QueueMovement(Gamepad pad, bool right = false, bool jump = false)
+        {
+            var state = new GamepadState { leftStick = right ? Vector2.right : Vector2.zero };
+            InputSystem.QueueStateEvent(pad, jump ? state.WithButton(GamepadButton.South) : state);
+        }
+
         private static IEnumerable<object> ClearCooperativeLayout(GameSession session)
         {
             var layout = session.GetComponent<CooperativeLevelController>();
             var first = session.Registry.Players[0];
             var second = session.Registry.Players[1];
             string sceneName = SceneManager.GetActiveScene().name;
-            bool tutorial = session.Trial == TrialLevel.Tutorial;
             FinalCampaignValidation.Require(layout && layout.Exit && layout.Checkpoints.Length > 0,
                 $"The {sceneName} layout is missing its exit or recovery points.");
 
             Bounds exitBounds = layout.Exit.bounds;
             Vector2 exit = exitBounds.center;
-            if (!tutorial)
-            {
-                FinalCampaignValidation.Require(layout.RequiredReveals.Length > 0 && layout.RequiredBreaks.Length > 0 &&
-                    layout.RequiredGates.Length == 2, "The final cooperative level is missing its required objectives.");
-                Place(first, exit + Vector2.left * .55f);
-                Place(second, exit + Vector2.right * .55f);
-                yield return null;
-                yield return null;
-                FinalCampaignValidation.Require(session.IsPlaying,
-                    $"The {sceneName} exit advanced before its objectives were cleared.");
-            }
+            FinalCampaignValidation.Require(layout.RequiredReveals.Length > 0 && layout.RequiredBreaks.Length > 0 &&
+                layout.RequiredGates.Length == 2, "The final cooperative level is missing its required objectives.");
+            Place(first, exit + Vector2.left * .55f);
+            Place(second, exit + Vector2.right * .55f);
+            yield return null;
+            yield return null;
+            FinalCampaignValidation.Require(session.IsPlaying,
+                $"The {sceneName} exit advanced before its objectives were cleared.");
 
             var checkpoint = layout.Checkpoints[0];
             Place(first, checkpoint.AmbroSpawn.position);
@@ -444,17 +635,14 @@ namespace DivineSenseEditor
                     $"Sound did not make {wall.name} passable in {sceneName}.");
             }
 
-            if (!tutorial)
-            {
-                var firstStep = layout.RequiredReveals[0];
-                var firstWall = layout.RequiredBreaks[0];
-                Place(second, (Vector2)firstStep.transform.position + Vector2.up);
-                second.Abilities.Sound.Activate(second);
-                Place(first, (Vector2)firstWall.transform.position + Vector2.right * 1.5f);
-                first.Abilities.Sight.Activate(first);
-                FinalCampaignValidation.Require(!firstStep.Exists && firstWall.Exists,
-                    "Sight and Sound must be able to reverse completed objectives without blocking the exit.");
-            }
+            var firstStep = layout.RequiredReveals[0];
+            var firstWall = layout.RequiredBreaks[0];
+            Place(second, (Vector2)firstStep.transform.position + Vector2.up);
+            second.Abilities.Sound.Activate(second);
+            Place(first, (Vector2)firstWall.transform.position + Vector2.right * 1.5f);
+            first.Abilities.Sight.Activate(first);
+            FinalCampaignValidation.Require(!firstStep.Exists && firstWall.Exists,
+                "Sight and Sound must be able to reverse completed objectives without blocking the exit.");
 
             foreach (var gate in layout.RequiredGates)
             {
@@ -488,46 +676,6 @@ namespace DivineSenseEditor
             yield return null;
             FinalCampaignValidation.Require(session.State == MatchState.Finished,
                 $"The {sceneName} exit did not advance when both mortals touched it.");
-
-            if (tutorial)
-            {
-                var platforms = FindObjectsByType<SensePlatform>();
-                var bridge = Array.Find(platforms, platform => !platform.InitiallyExists);
-                var wall = Array.Find(platforms, platform => platform.InitiallyExists);
-                FinalCampaignValidation.Require(bridge && !bridge.Exists && wall && wall.Exists &&
-                    FindObjectsByType<GodPickup>().Length == 4,
-                    "The tutorial must finish with the bridge faint, the wall solid, and all four gifts available.");
-            }
-        }
-
-        private static IEnumerable<object> CollectTutorialGifts(GameSession session)
-        {
-            var first = session.Registry.Players[0];
-            var second = session.Registry.Players[1];
-            foreach (var gift in FindObjectsByType<GodPickup>())
-            {
-                string giftName = GodPickup.DisplayName(gift.Kind);
-                Vector2 pickupPosition = gift.transform.position;
-                float collectedAt = 0f;
-                bool isAthena = gift.Kind == GodKind.Athena;
-                bool isHera = gift.Kind == GodKind.Hera;
-                if (isAthena || isHera)
-                    gift.Collected += _ => collectedAt = session.Now;
-                Place(second, pickupPosition + Vector2.left * 2f);
-                Place(first, pickupPosition);
-                for (int step = 0; step < 6 && gift; step++)
-                {
-                    yield return new WaitForFixedUpdate();
-                    yield return null;
-                }
-                FinalCampaignValidation.Require(!gift, $"The tutorial gift {giftName} did not collect on contact.");
-                if (isAthena)
-                    foreach (object step in CheckAthenaSwap(session, first, second, collectedAt, pickupPosition.x))
-                        yield return step;
-                if (isHera)
-                    foreach (object step in CheckHeraPull(session, first, second, collectedAt, pickupPosition.x - 2f))
-                        yield return step;
-            }
         }
 
         private static IEnumerable<object> CheckAthenaSwap(GameSession session, PlayerContext first, PlayerContext second,
@@ -556,7 +704,7 @@ namespace DivineSenseEditor
                 yield return null;
             }
 
-            yield return new WaitUntil(() => session.Now >= collectedAt + 1.03f);
+            yield return new WaitUntil(() => session.Now >= collectedAt + 1.2f);
             FinalCampaignValidation.Require(Mathf.Abs(first.Endpoint.x - secondX) < .05f &&
                 Mathf.Abs(second.Endpoint.x - firstX) < .05f,
                 "Athena must exchange the mortals' current positions after one second.");
@@ -591,6 +739,7 @@ namespace DivineSenseEditor
         {
             originalSettings = InputSystem.settings;
             validationSettings = Instantiate(originalSettings);
+            validationSettings.hideFlags = HideFlags.HideAndDontSave;
             validationSettings.editorInputBehaviorInPlayMode =
                 InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             validationSettings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
@@ -607,6 +756,8 @@ namespace DivineSenseEditor
 
             first = InputSystem.AddDevice<Gamepad>();
             second = InputSystem.AddDevice<Gamepad>();
+            keyboard = InputSystem.AddDevice<Keyboard>();
+            keyboard.MakeCurrent();
             FinalCampaignValidation.Require(LocalGamepads.ForPlayer(0)?.Device == first &&
                 LocalGamepads.ForPlayer(1)?.Device == second, "Virtual controller assignment failed.");
         }
@@ -618,10 +769,10 @@ namespace DivineSenseEditor
                 session.Trial == trial && session.IsPuzzle == (trial != TrialLevel.Arena),
                 $"Scene {sceneName} did not load its configured campaign level.");
             FinalCampaignValidation.Require(session.IsPlaying == playing, $"Unexpected gameplay state in {sceneName}.");
-            if (playing && trial == TrialLevel.Arena)
+            if (playing && trial != TrialLevel.Cooperative)
                 FinalCampaignValidation.Require(session.Registry.Players[0].HomeLoadout.ActiveKind == ActiveKind.None &&
                     session.Registry.Players[1].HomeLoadout.ActiveKind == ActiveKind.None,
-                    "Arena mortals must start without Sight or Sound.");
+                    "Tutorial and arena mortals must start without Sight or Sound.");
             else if (playing)
                 FinalCampaignValidation.Require(session.Registry.Players[0].HomeLoadout.ActiveKind == ActiveKind.Sight &&
                     session.Registry.Players[1].HomeLoadout.ActiveKind == ActiveKind.Sound,
@@ -629,28 +780,43 @@ namespace DivineSenseEditor
             return session;
         }
 
-        private static IEnumerable<object> DismissControllerGuide(GameSession session, Gamepad pad)
+        private static IEnumerable<object> DismissControllerGuide(GameSession session, IEnumerable<object> continuePress)
         {
-            FinalCampaignValidation.Require(session.IsShowingControllerGuide && !session.IsShowingNarrative &&
-                !session.IsPlaying, "The controller guide must appear before the opening narration.");
-            foreach (object step in TapA(pad))
+            yield return new WaitUntil(() => session.IsShowingControllerGuide);
+            FinalCampaignValidation.Require(!session.IsShowingNarrative && !session.IsPlaying,
+                "The controls guide must appear before the opening story.");
+            foreach (object step in continuePress)
                 yield return step;
             FinalCampaignValidation.Require(!session.IsShowingControllerGuide && session.IsShowingNarrative &&
-                !session.IsPlaying, "A must close the controller guide and start the opening narration.");
+                !session.IsPlaying, "Continue must close the controls guide and start the opening story.");
         }
 
         private IEnumerable<object> AdvanceStory(GameSession session, int pageCount, Gamepad pad)
         {
             FinalCampaignValidation.Require(pageCount > 0, $"No narrative pages configured for {milestone}.");
+            bool tutorial = session.Trial == TrialLevel.Tutorial;
             for (int i = 0; i < pageCount; i++)
             {
                 FinalCampaignValidation.Require(session && session.IsShowingNarrative,
                     $"Narrative ended before page {i + 1} at {milestone}.");
-                foreach (object step in TapA(pad))
+                foreach (object step in tutorial ? TapAbility(pad) : TapA(pad))
                     yield return step;
             }
+            if (tutorial && session && session.State == MatchState.Finished)
+                yield return new WaitUntil(() => !session || !session.IsShowingNarrative);
             FinalCampaignValidation.Require(!session || !session.IsShowingNarrative,
-                $"A did not finish the narrative at {milestone}.");
+                $"Continue did not finish the narrative at {milestone}.");
+        }
+
+        private IEnumerable<object> TapSpace()
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
+            yield return null;
+            yield return null;
+            FinalCampaignValidation.Require(keyboard.spaceKey.isPressed, "The virtual keyboard did not receive Space.");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+            yield return null;
         }
 
         private static IEnumerable<object> TapA(Gamepad pad)
@@ -671,12 +837,14 @@ namespace DivineSenseEditor
                 InputSystem.RemoveDevice(first);
             if (second != null && second.added)
                 InputSystem.RemoveDevice(second);
+            if (keyboard != null && keyboard.added)
+                InputSystem.RemoveDevice(keyboard);
             foreach (InputDevice device in disabledDevices)
             {
                 if (device.added)
                     InputSystem.EnableDevice(device);
             }
-            if (validationSettings)
+            if (validationSettings && originalSettings)
             {
                 InputSystem.settings = originalSettings;
                 Destroy(validationSettings);

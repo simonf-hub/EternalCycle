@@ -13,79 +13,51 @@ MonoBehaviour:
   m_Name: TrialStory
   m_EditorClassIdentifier:
   opening:
-  - narration: "For centuries, the gods of Olympus have watched over the mortal world, witnessing countless wars, triumphs, and tragedies. But after thousands of years, even the most extraordinary mortal achievements have become painfully predictable. Seeking a new source of entertainment, the gods establish the Divine Colosseum, a grand arena suspended between Olympus and the Underworld, where mortals compete for divine favour and the possibility of ascending to godhood."
-    dialogue: []
-  - narration: "To select their contestants, each god nominates a mortal who has caught their attention. However, the Council quickly discovers that its members have vastly different ideas of what makes someone worthy of divinity. Unable to agree on whose nominee is most deserving, the gods decide to settle the argument through a series of trials. Two mortals, Ambro and Sia, are chosen to enter the Colosseum, both eager to prove themselves and curious about what awaits them."
-    dialogue: []
-  - narration: "The contestants are initially on friendly terms, seeing each other as companions rather than rivals. As they begin exploring the Colosseum, they discover traces of divine power scattered throughout the arena. These blessings offer extraordinary abilities associated with senses such as Sight, Sound, Touch, and Taste, granting the mortals a glimpse of the powers they might one day possess."
-    dialogue: []
-  - narration: "However, the contestants have yet to discover what the gods truly have planned for them. While the mortals see the trials as an opportunity to achieve something extraordinary, the gods are far more interested in whether their newest contestants can put on a good show."
-    dialogue: []
+  - narration: ""
+    dialogue:
+    - speaker: "Ambro"
+      text: "Sia? You all right?"
+  - narration: ""
+    dialogue:
+    - speaker: "Sia"
+      text: "I’m fine. Any idea where we are?"
+  - narration: ""
+    dialogue:
+    - speaker: "Hera"
+      text: "You’re in the Divine Colosseum. I’m Hera."
+  - narration: ""
+    dialogue:
+    - speaker: "Hera"
+      text: "Stay together. I’ll guide you through."
   zeusTransition:
-  - narration: "As the two mortals make their way through the Colosseum, they begin to grow accustomed to their surroundings and newfound abilities. Their exploration is suddenly interrupted by a thunderous voice echoing throughout the arena."
-    dialogue: []
-  - narration: "Zeus, King of Olympus, has arrived to oversee the first official trial. Convinced that a true god must command admiration and loyalty, Zeus decides to test the contestants' ability to win over an audience. However, an ordinary contest would hardly satisfy the King of the Gods. With a wave of his hand, he transforms the arena and transports the mortals into a dangerous new environment, where they must compete against each other to gain followers and earn his approval."
-    dialogue: []
-  - narration: "The contestants, who had previously been helping one another, are caught off guard by the sudden change. But Zeus makes it clear that only the contestant who impresses him most will receive his favour."
-    dialogue: []
   - narration: ""
     dialogue:
-    - speaker: ""
-      text: "The contestants reach the end of their exploratory journey. Suddenly, thunder echoes across the Colosseum, and Zeus appears above them."
-    - speaker: "ZEUS"
-      text: "Well, well, well! Look who's finally arrived. I was beginning to think we'd chosen the wrong mortals."
+    - speaker: "Zeus"
+      text: "There you are. I brought you here for the Trials of Ascension. Impress the gods, and you might become one."
+  - narration: ""
+    dialogue:
     - speaker: "Ambro"
-      text: "Chosen us for what, exactly?"
-    - speaker: "ZEUS"
-      text: "Why, the Trials of Ascension, of course! Did nobody explain this to you?"
-    - speaker: "Sia"
-      text: "Not particularly."
+      text: "What are we up against?"
   - narration: ""
     dialogue:
-    - speaker: "ZEUS"
-      text: "Hm. An administrative oversight. No matter!"
-    - speaker: ""
-      text: "Zeus gestures toward the contestants."
-    - speaker: "ZEUS"
-      text: "You've had your time to explore. Now, let's see whether either of you has what it takes to become something greater."
-    - speaker: "Ambro"
-      text: "So, what do we have to do?"
-  - narration: ""
-    dialogue:
-    - speaker: "ZEUS"
-      text: "A true god commands loyalty! Admiration! The devotion of countless followers!"
-    - speaker: "Sia"
-      text: "Right... and how are we supposed to do that?"
-    - speaker: "ZEUS"
-      text: "By competing, naturally."
-    - speaker: "Ambro"
-      text: "Against who?"
-  - narration: ""
-    dialogue:
-    - speaker: ""
-      text: "Zeus looks between the two contestants."
-    - speaker: "ZEUS"
+    - speaker: "Zeus"
       text: "Each other."
-    - speaker: ""
-      text: "The contestants exchange a confused glance."
-    - speaker: "Sia"
-      text: "But we've been working together."
-    - speaker: "ZEUS"
-      text: "How charming. Unfortunately, friendship doesn't make for particularly exciting competition."
   - narration: ""
     dialogue:
     - speaker: ""
-      text: "Zeus raises his lightning bolt. The arena begins to shift, revealing a towering vertical course."
-    - speaker: "ZEUS"
-      text: "Win over the crowd. Gather more followers than your opponent. And perhaps you'll earn my divine approval."
-    - speaker: "Ambro"
-      text: "And if we don't?"
-    - speaker: "ZEUS"
-      text: "Well, that's what makes it interesting, isn't it?"
-    - speaker: ""
-      text: "Lightning strikes. The contestants are transported into the new arena."
-    - speaker: "ZEUS"
-      text: "Let the first trial begin!"
+      text: ""
+  - narration: ""
+    dialogue:
+    - speaker: "Sia"
+      text: "But we’ve been helping each other this whole time."
+  - narration: ""
+    dialogue:
+    - speaker: "Zeus"
+      text: "I know. That’s what makes this fun."
+  - narration: ""
+    dialogue:
+    - speaker: "Zeus"
+      text: "Win over the crowd. Earn more followers than your rival, and you’ll have my favor."
   athenaTransition:
   - narration: ""
     dialogue:

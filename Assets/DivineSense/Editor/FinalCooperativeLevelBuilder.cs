@@ -32,7 +32,7 @@ namespace DivineSenseEditor
         private static Sprite square;
         private static Material spriteMaterial;
 
-        [MenuItem("Divine-Sense/Build Starter Co-op Layouts")]
+        [MenuItem("Divine-Sense/Build Level 2 Co-op Layout")]
         public static void Build()
         {
             var settings = Load<GameSettings>(SettingsPath);
@@ -40,7 +40,7 @@ namespace DivineSenseEditor
             spriteMaterial = Load<GameObject>(Environment + "Platform.prefab")
                 .GetComponent<SpriteRenderer>().sharedMaterial;
 
-            BuildTutorial(settings);
+            EnsurePrefabs();
             BuildCooperativeTrial(settings);
             EditorBuildSettings.scenes = new[]
             {
@@ -50,68 +50,6 @@ namespace DivineSenseEditor
             };
             AssetDatabase.SaveAssets();
             Debug.Log("FINAL_COOPERATIVE_LEVELS_BUILD_OK");
-        }
-
-        private static void BuildTutorial(GameSettings settings)
-        {
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            EnsurePrefabs();
-            var level = CreateRig(settings, TrialLevel.Tutorial, "Level 0 · First Steps",
-                new Vector2(0f, -1.8f), new Vector2(2f, -1.8f), -5.5f, 60f);
-            var layout = Group("Layout");
-            var movement = Group("01 · Move and jump", layout);
-            var senses = Group("02 · Sight and Sound", layout);
-            var gifts = Group("03 · Gifts from the gods", layout);
-            var destination = Group("04 · Exit", layout);
-
-            Surface("Starting floor", movement, -5f, 7.3f, -1.8f, .75f);
-            Surface("Practice ledge", movement, 7.3f, 11.65f, -.55f, 2f);
-            Boundary("West wall", layout, -5.4f);
-            Boundary("East wall", layout, 59.7f);
-            Sign(movement, 4.4f, 1.15f, "MOVE  ·  JUMP", PlateColor);
-
-            SenseStep("Sense bridge", senses, 12.15f, 15.95f, .05f);
-            Surface("Far landing", senses, 15.65f, 24.25f, -.55f, 1.25f);
-            SenseWall("Sense wall", senses, 21.1f, -.55f, height: 1.75f);
-            Sign(senses, 10.5f, 2.4f, "SIGHT", SightColor);
-            Sign(senses, 19.75f, 2.4f, "SOUND", SoundColor);
-
-            Surface("Gift gallery floor", gifts, 24.25f, 50.3f, -.55f, 1.25f);
-            Surface("Agility practice ledge", gifts, 34.8f, 36.7f, 2.3f, .35f);
-            Surface("Exit landing", destination, 50.3f, 59.4f, -.55f, 1.25f);
-
-            Gift(settings, level.Session, GodKind.Athena, gifts, 26.4f, -.55f);
-            Gift(settings, level.Session, GodKind.Zeus, gifts, 32.6f, -.55f);
-            Gift(settings, level.Session, GodKind.Hera, gifts, 40f, -.55f);
-            Gift(settings, level.Session, GodKind.Ares, gifts, 47f, -.55f);
-
-            level.Checkpoints = new[]
-            {
-                Checkpoint("Gallery checkpoint", destination, 23.5f, -.55f),
-                Checkpoint("Exit approach checkpoint", destination, 51f, -.55f)
-            };
-            level.Exit = Exit(destination, 55f, -.55f);
-            level.Lessons = new[]
-            {
-                Lesson(movement, -5f, 8.3f, "Move and jump",
-                    "Use the left stick to move and A to jump. On keyboard, Ambro uses A/D and W, and Sia uses ←/→ and ↑."),
-                Lesson(senses, 8.3f, 16.5f, "Ambro · Sight",
-                    "Jump the gap or press B nearby to make the faint bridge solid. Sight also hides your partner for 1.5 seconds. Keyboard cast is S."),
-                Lesson(senses, 16.5f, 24.4f, "Sia · Sound",
-                    "Jump over the wall or press B nearby to make it fade so you can pass through. Sound also knocks your partner away. Keyboard cast is ↓."),
-                Lesson(gifts, 24.4f, 29.3f, GodPickup.DisplayName(GodKind.Athena),
-                    "Touch the gift to start a one-second warning. You can still move. When the particles flash, you swap positions with your partner."),
-                Lesson(gifts, 29.3f, 37f, GodPickup.DisplayName(GodKind.Zeus),
-                    "For 3 seconds you are 1.5× larger, jump 50% higher and move at 65% speed. Try reaching the high practice ledge. Sight and Sound cannot affect you."),
-                Lesson(gifts, 37f, 44f, GodPickup.DisplayName(GodKind.Hera),
-                    "Touch the gift while your partner is nearby. Hera pulls them toward you."),
-                Lesson(gifts, 44f, 50.35f, GodPickup.DisplayName(GodKind.Ares),
-                    "The gift launches a homing bomb toward your partner. A hit stuns them for 3 seconds."),
-                Lesson(destination, 50.35f, 59.4f, "Reach the exit together",
-                    "Ambro can hold A while falling to glide and release to dash upward. Sia can jump again in midair or double-tap a direction to dash.")
-            };
-            Backdrops(6f, 24.5f, 42f, 55f);
-            Save(scene, TutorialPath);
         }
 
         private static void BuildCooperativeTrial(GameSettings settings)
@@ -271,19 +209,6 @@ namespace DivineSenseEditor
             var instance = Place(Environment + "SenseWall.prefab", parent,
                 new Vector2(x, floor + height * .5f - .15f), new Vector3(1f, height, 1f), name);
             return instance.GetComponent<SensePlatform>();
-        }
-
-        private static void Gift(GameSettings settings, GameSession session, GodKind kind,
-            Transform parent, float x, float floor)
-        {
-            var prefab = settings.PickupPrefabFor(kind);
-            var instance = Place(AssetDatabase.GetAssetPath(prefab), parent,
-                new Vector2(x, floor + .65f), prefab.transform.localScale);
-            var pickup = instance.GetComponent<GodPickup>();
-            pickup.Session = session;
-            pickup.Kind = kind;
-            pickup.RefreshAppearance();
-            PrefabUtility.RecordPrefabInstancePropertyModifications(pickup);
         }
 
         private static CooperativePressurePlate Plate(string name, Transform parent, float x, float floor) =>
