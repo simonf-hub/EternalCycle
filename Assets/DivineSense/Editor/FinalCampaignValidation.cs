@@ -110,7 +110,7 @@ namespace DivineSenseEditor
             SessionState.SetBool(PendingKey, false);
             if (error == null)
                 Debug.Log("FINAL_CAMPAIGN_VALIDATION_OK: build order, controller guide, opening, A/left-stick/B controls, " +
-                    "tutorial movement, checkpoints, crumbles, blessings and Zeus transition, arena blessings, shield and results, " +
+                    "tutorial movement, checkpoints, crumbles, blessings and Zeus transition, arena intro, blessings, shield and results, " +
                     "Athena transition, co-op gates and exit, replay.");
             else
                 Debug.LogException(error);
@@ -189,10 +189,27 @@ namespace DivineSenseEditor
             foreach (object step in AdvanceStory(tutorial, story.ZeusTransition.Count, second))
                 yield return step;
             yield return new WaitUntil(() => SceneManager.GetActiveScene().name == "Level_1");
-            yield return null;
+
+            milestone = "arena intro";
+            GameSession arena = CheckScene("Level_1", TrialLevel.Arena, playing: false);
+            double introObservedAt = Time.unscaledTimeAsDouble;
+            double lastIntroFrame;
+            do
+            {
+                FinalCampaignValidation.Require(arena.State == MatchState.Setup && arena.Now == 0f,
+                    "The arena clock must stay at zero during the intro.");
+                lastIntroFrame = Time.unscaledTimeAsDouble;
+                yield return null;
+            } while (!arena.IsPlaying);
+
+            // The transition can fall between the last intro sample and this frame.
+            FinalCampaignValidation.Require(Time.unscaledTimeAsDouble - introObservedAt >= 1.75 &&
+                lastIntroFrame - introObservedAt <= 2.25, "The arena intro should last about two seconds.");
+            CheckScene("Level_1", TrialLevel.Arena, playing: true);
+            FinalCampaignValidation.Require(arena.Now <= Time.deltaTime, "The arena clock must start from zero after the intro.");
+            yield return new WaitUntil(() => arena.Now > 0f);
 
             milestone = "timed arena blessings";
-            GameSession arena = CheckScene("Level_1", TrialLevel.Arena, playing: true);
             CheckArenaObstacles(arena);
             foreach (object step in CheckArenaBlessings(arena))
                 yield return step;

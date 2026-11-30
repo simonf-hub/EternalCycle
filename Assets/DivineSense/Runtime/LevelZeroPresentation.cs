@@ -12,7 +12,7 @@ namespace DivineSense
         private enum Screen { None, Logo, Controls, Opening, Tutorial, Zeus, Lightning }
 
         private const string ContinuePrompt = "Press Space or B to continue";
-        private const float LogoDuration = 1.65f;
+        private const float LogoDuration = 3f;
         private const float LightningDuration = .46f;
 
         private static readonly Color Ink = new(.09f, .07f, .13f, .98f);
@@ -233,12 +233,20 @@ namespace DivineSense
         private void DrawLogo(Vector2 canvas)
         {
             DrawBackdrop(canvas, new Color(.30f, .23f, .34f));
-            Rect logoBounds = new(canvas.x * .5f - 260f, canvas.y * .5f - 118f, 520f, 236f);
-            float opacity = Mathf.SmoothStep(0f, 1f, (Time.unscaledTime - screenStartedAt) / .42f);
+            Vector2 center = canvas * .5f;
+            Rect logoBounds = new(center.x - 260f, center.y - 118f, 520f, 236f);
+            float elapsed = Time.unscaledTime - screenStartedAt;
+            float opacity = Mathf.SmoothStep(0f, 1f, elapsed / .42f);
+            float zoom = Mathf.SmoothStep(1f, 1.25f, elapsed / LogoDuration);
+
+            Matrix4x4 matrix = GUI.matrix;
+            Vector2 offset = center * (1f - zoom);
+            GUI.matrix = matrix * Matrix4x4.TRS(offset, Quaternion.identity, new Vector3(zoom, zoom, 1f));
             if (logo)
                 DrawArtwork(logoBounds, logo, LogoArtwork, opacity: opacity);
             else
                 Label(logoBounds, "Eternal Cycle", centered, new Color(Gold.r, Gold.g, Gold.b, opacity));
+            GUI.matrix = matrix;
         }
 
         private void DrawControls(Vector2 canvas)
