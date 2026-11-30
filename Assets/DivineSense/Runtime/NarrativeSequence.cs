@@ -56,6 +56,7 @@ namespace DivineSense
             if (Opacity < 1f || !pressed)
                 return;
 
+            GameAudio.Play(GameAudio.UiClick);
             if (IsShowingControllerGuide)
             {
                 controllerGuide = null;
@@ -142,10 +143,7 @@ namespace DivineSense
             var panel = new Rect(center.x - textWidth * 0.5f - DialogueInset,
                 center.y - contentHeight * 0.5f - DialogueInset,
                 textWidth + 2f * DialogueInset, contentHeight + 2f * DialogueInset);
-            GUI.color = new Color(0.078f, 0.093f, 0.13f, opacity);
-            GUI.DrawTexture(panel, Texture2D.whiteTexture);
-            GUI.color = WithOpacity(Gold, opacity);
-            GUI.DrawTexture(new Rect(panel.x, panel.y, panel.width, 2f), Texture2D.whiteTexture);
+            TextBoxSkin.Draw(panel, opacity);
 
             float x = panel.x + DialogueInset;
             float y = panel.y + DialogueInset;

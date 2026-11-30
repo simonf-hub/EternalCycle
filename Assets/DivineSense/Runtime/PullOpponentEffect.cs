@@ -29,6 +29,8 @@ namespace DivineSense
             float strength = Mathf.Max(0f, collector.Settings.PullImpulse);
             if (towardCollector.sqrMagnitude < .01f || strength == 0f) return;
             target.Motor.QueueKnockback(towardCollector.normalized * strength);
+            if (!target.Status.Frozen)
+                GameAudio.Play(GameAudio.HeraPull);
 
             if (collector.Status.Hidden || target.Status.Hidden || target.Status.Frozen) return;
             var shader = Shader.Find("Sprites/Default");

@@ -8,8 +8,10 @@ namespace DivineSense
 
         internal static void Grow(PlayerContext player)
         {
-            if (player.CanAct)
-                player.Status.GrownUntil = player.Session.Now + player.Settings.GrowthDuration;
+            if (!player.CanAct) return;
+
+            player.Status.GrownUntil = player.Session.Now + player.Settings.GrowthDuration;
+            GameAudio.Play(GameAudio.ZeusAgility);
         }
     }
 }

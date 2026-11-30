@@ -17,7 +17,7 @@ namespace DivineSenseEditor {
   static void Attach(){if(!EditorApplication.isPlaying||EditorApplication.isCompiling)return;EditorApplication.update-=Attach;new GameObject("Glide Dash Validation").AddComponent<GlideDashValidationRunner>();}
  }
  public sealed class GlideDashValidationRunner : MonoBehaviour {
-  private const float ExpectedGlideFallSpeed = .2f;
+  private const float ExpectedGlideFallSpeed = .4f;
   Gamepad pad;PlayerContext player;int stage,frame;float releaseY,releaseAt;double started;GameObject ceiling;
   static void Check(bool ok,string message){if(!ok)throw new Exception(message);}
   IEnumerator Start(){started=EditorApplication.timeSinceStartup;
@@ -52,14 +52,31 @@ namespace DivineSenseEditor {
    yield return null;
 
    var motor = session.Registry.Players[0].Motor;
-   motor.Teleport(motor.Body.position + Vector2.up * 3f, true);
-   motor.Body.linearVelocity = Vector2.down * 4f;
+   var ledge = new GameObject("Glide Jump Ledge");
+   ledge.transform.position = motor.Body.position + Vector2.up * 3f;
+   var ledgeCollider = ledge.AddComponent<BoxCollider2D>();
+   ledgeCollider.size = new Vector2(1.8f, .4f);
+   motor.Teleport(new Vector2(ledge.transform.position.x,
+    ledgeCollider.bounds.max.y + motor.Collider.bounds.extents.y + .05f), true);
+   yield return new WaitUntil(() => motor.Grounded);
+
+   InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = Vector2.right });
+   yield return new WaitUntil(() => !motor.Grounded && motor.Body.linearVelocity.y < -.5f);
    InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.South));
-   yield return new WaitUntil(() => motor.Glide.Charging);
+   yield return new WaitUntil(() => motor.Body.linearVelocity.y > 1f || motor.Glide.Charging);
+   Check(motor.Body.linearVelocity.y > 1f && !motor.Grounded,
+    "Ambro should be able to jump after walking off a ledge");
+
+   InputSystem.QueueStateEvent(pad, new GamepadState());
+   yield return new WaitUntil(() => motor.Body.linearVelocity.y < -.5f);
+   InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.South));
+   yield return new WaitUntil(() => motor.Glide.Charging || motor.Body.linearVelocity.y > 1f);
+   Check(motor.Glide.Charging, "Ambro should glide on the next hold after using her jump");
    yield return new WaitForFixedUpdate();
    Check(Mathf.Abs(motor.Body.linearVelocity.y + ExpectedGlideFallSpeed) < .03f,
     "The cooperative stage should use the shared glide fall speed");
 
+   Destroy(ledge);
    InputSystem.QueueStateEvent(pad, new GamepadState());
    yield return null;
   }
@@ -156,10 +173,9 @@ namespace DivineSenseEditor {
      Check(player.Motor.Glide.Available,"Ground contact must restore airborne dash");
      // Finish with a real motor/physics release and a solid obstacle.
      player.Motor.Teleport(new Vector2(0,4),true);player.Motor.Begin();player.Motor.Body.linearVelocity=Vector2.down*4;player.Motor.enabled=true;releaseAt=player.Session.Now;
-     ceiling=new GameObject("Dash Collision Ceiling");ceiling.transform.position=new Vector3(0,5.3f,0);ceiling.AddComponent<BoxCollider2D>().size=new Vector2(10,.2f);
      InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(GamepadButton.South));break;
     case 5:
-     if(player.Session.Now-releaseAt<.15f){stage--;break;}
+     if(player.Session.Now-releaseAt<.15f||!player.Motor.Glide.Charging){stage--;break;}
      Check(Mathf.Abs(player.Motor.Body.linearVelocity.y+ExpectedGlideFallSpeed)<.03f,"Hell should use the shared glide fall speed");
      player.Visuals.SendMessage("LateUpdate");
      var track=player.transform.Find("Glide Charge Track").GetComponent<LineRenderer>();
@@ -170,11 +186,12 @@ namespace DivineSenseEditor {
      Check(Mathf.Abs(fillRatio-player.Motor.Glide.Charge01)<.01f,"Charge bar fill does not match charge");
      for(int i=0;i<200;i++){var chargingVelocity=Vector2.down;player.Motor.Glide.ApplyMotion(player,ref chargingVelocity,false,false);}
      releaseY=player.Motor.Body.position.y;releaseAt=player.Session.Now;
+     ceiling=new GameObject("Dash Collision Ceiling");ceiling.transform.position=new Vector3(0,releaseY+1.3f,0);ceiling.AddComponent<BoxCollider2D>().size=new Vector2(10,.2f);
      InputSystem.QueueStateEvent(pad,new GamepadState());break;
     case 6:
      if(player.Session.Now-releaseAt<.2f){stage--;break;}
      Check(player.Motor.Body.position.y>releaseY+.05f,"Real input release failed to trigger dash");
-     Check(player.Motor.Body.position.y<4.72f,"Dash passed through a solid ceiling");
+     Check(player.Motor.Collider.bounds.max.y < ceiling.GetComponent<BoxCollider2D>().bounds.min.y+.025f,"Dash passed through a solid ceiling");
      Check(Mathf.Abs(player.Motor.Body.position.x)<.02f,"Vertical dash added horizontal movement");
      Check(player.Motor.Body.linearVelocity.y < -player.Settings.GlideSpeed,"Gravity did not resume after upward dash");
      Check(!player.Motor.Glide.Available,"Real upward dash did not consume airborne use");
@@ -184,7 +201,7 @@ namespace DivineSenseEditor {
     case 7:
      if(!player.Motor.Grounded){Check(player.Session.Now-releaseAt<3,"Character failed to land on reset floor");stage--;break;}
      Check(player.Motor.Glide.Available,"Real physics landing failed to restore dash");
-     Debug.Log("GLIDE_DASH_VALIDATION_OK: shared glide speed in Heaven, Hell and co-op, rising upper landing, partial/full capped charge, full dash distance, charge spending, bar position/fill, vertical motion, no stun dash, upward dash cap, gravity resumption, full-charge ceiling collision, one dash per airtime and real landing reset");SessionState.SetBool("GlideDashValidation",false);EditorApplication.Exit(0);break;
+     Debug.Log("GLIDE_DASH_VALIDATION_OK: jump off a ledge, one jump per airtime, shared glide speed in Heaven, Hell and co-op, rising upper landing, partial/full capped charge, full dash distance, charge spending, bar position/fill, vertical motion, no stun dash, upward dash cap, gravity resumption, full-charge ceiling collision, one dash per airtime and real landing reset");SessionState.SetBool("GlideDashValidation",false);EditorApplication.Exit(0);break;
    }
   }catch(Exception error){Debug.LogException(error);SessionState.SetBool("GlideDashValidation",false);EditorApplication.Exit(1);}}
  }

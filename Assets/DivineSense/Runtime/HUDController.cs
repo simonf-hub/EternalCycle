@@ -15,10 +15,9 @@ namespace DivineSense
         private const float SeatArrivalDuration = .46f;
         private const float CrowdLossDuration = .72f;
 
-        private static readonly Color PanelColor = new(.045f, .055f, .085f, .94f);
-        private static readonly Color BorderColor = new(.30f, .35f, .45f, .72f);
-        private static readonly Color TextColor = new(.96f, .96f, 1f);
-        private static readonly Color MutedColor = new(.75f, .79f, .86f);
+        private static readonly Color DividerColor = new(.81f, .60f, .33f, .58f);
+        private static readonly Color TextColor = new(.99f, .96f, .92f);
+        private static readonly Color MutedColor = new(.87f, .84f, .90f);
         private static readonly Color GemColor = new(1f, .89f, .62f);
 
         private readonly ArenaScoreDisplay[] scores = { new(), new() };
@@ -27,7 +26,7 @@ namespace DivineSense
         private GUIStyle status, mode, roundTime, clockLabel, clockValue;
 
         internal static Color FollowerColor(int player) => player == 0
-            ? new Color(1f, .88f, .5f) : new Color(1f, .46f, .46f);
+            ? new Color(1f, .88f, .5f) : new Color(1f, .63f, .64f);
 
         internal static int FollowerSeatCount(int total) => total <= 0 ? 0 : Mathf.Min(SeatLimit, 1 + (total - 1) / 100);
 
@@ -37,7 +36,7 @@ namespace DivineSense
         internal static Rect ScoreLabelRect(int player, Vector2 canvas)
         {
             Rect card = PlayerCard(player, canvas);
-            return new Rect(card.x + (player == 0 ? 10f : 58f), card.y + 6f, 198f, 40f);
+            return new Rect(card.x + (player == 0 ? 10f : 58f), card.y + 13f, 198f, 30f);
         }
 
         internal static Rect AbilityRect(int player, Vector2 canvas)
@@ -105,7 +104,7 @@ namespace DivineSense
 
             DrawAudience(id, card, seats, tiers, now);
             DrawPlayerStatus(player, card, tiers);
-            DrawPanel(card, accent);
+            TextBoxSkin.Draw(card);
             scores[id].Draw(ScoreLabelRect(id, canvas), total, accent, now);
             DrawAbility(player, AbilityRect(id, canvas));
         }
@@ -183,7 +182,7 @@ namespace DivineSense
             else return;
 
             Rect tag = new(card.center.x - 69f, card.y - 36f - tiers * TierSpacing, 138f, 21f);
-            DrawFill(tag, PanelColor);
+            TextBoxSkin.Draw(tag);
             DrawLabel(tag, label, status, color);
         }
 
@@ -191,7 +190,7 @@ namespace DivineSense
         {
             bool heaven = Session.World.CurrentMode == SceneMode.Heaven;
             Color accent = heaven ? new Color(.68f, .87f, 1f) : new Color(1f, .63f, .60f);
-            DrawPanel(card, accent);
+            TextBoxSkin.Draw(card);
             DrawLabel(new Rect(card.x + 14f, card.y + 6f, 110f, 32f), heaven ? "HEAVEN" : "HELL", mode, accent);
 
             float roundRemaining = Mathf.Max(0f, Session.Settings.RoundDuration - Session.Now);
@@ -227,15 +226,8 @@ namespace DivineSense
             new(source.x / texture.width, source.y / texture.height,
                 source.width / texture.width, source.height / texture.height);
 
-        private static void DrawPanel(Rect rect, Color accent)
-        {
-            DrawFill(rect, BorderColor);
-            DrawFill(new Rect(rect.x + 1f, rect.y + 1f, rect.width - 2f, rect.height - 2f), PanelColor);
-            DrawFill(new Rect(rect.x, rect.y, rect.width, 2f), accent);
-        }
-
         private static void DrawLine(Rect rect) =>
-            DrawFill(new Rect(rect.x + 14f, rect.y + 42f, rect.width - 28f, 1f), BorderColor);
+            DrawFill(new Rect(rect.x + 14f, rect.y + 42f, rect.width - 28f, 1f), DividerColor);
 
         private static void DrawFill(Rect rect, Color color)
         {

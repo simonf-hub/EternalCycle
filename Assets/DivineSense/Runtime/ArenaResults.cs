@@ -37,7 +37,10 @@ namespace DivineSense
             if (exitStartedAt < 0f)
             {
                 if (now - startedAt >= ArrivalDuration && pressed)
+                {
                     exitStartedAt = now;
+                    GameAudio.Play(GameAudio.UiClick);
+                }
                 return;
             }
 

@@ -6,6 +6,11 @@ namespace DivineSense { public sealed class PlayerMotor2D : MonoBehaviour {
  internal event Action DashStepped, Teleported;
  internal event Action DoubleJumped;
  public bool Grounded {get;private set;} bool extraUsed,jumpUsed; float impulse; Vector2 queued;
+ const float FootstepSpacing = 1.8f;
+ const float FirstFootstepDistance = .01f;
+ bool landingArmed;
+ float distanceUntilFootstep = FirstFootstepDistance;
+ float footstepDirection, footstepPosition;
  readonly ContactPoint2D[] contacts=new ContactPoint2D[16]; float size=1;
  readonly Collider2D[] placementHits = new Collider2D[1];
  Vector2 baseColliderSize;
@@ -13,34 +18,84 @@ namespace DivineSense { public sealed class PlayerMotor2D : MonoBehaviour {
  bool stareLocked;
  RigidbodyConstraints2D constraintsBeforeStare;
  void Awake(){baseColliderSize=Collider.size;baseVisualScale=BodyVisual.localScale;}
- public void Begin(){Glide.ResetAirUse();Body.simulated=true;Body.gravityScale=Owner.Settings.Gravity;}
+ public void Begin(){ResetMovementAudio();Glide.ResetAirUse();Body.simulated=true;Body.gravityScale=Owner.Settings.Gravity;}
  void FixedUpdate(){
- if(!Owner.CanAct){Glide.Cancel();DoubleJump.CancelDash();Owner.Input.ClearDashTaps();return;}
+ if(!Owner.CanAct){ResetMovementAudio();Glide.Cancel();DoubleJump.CancelDash();Owner.Input.ClearDashTaps();return;}
+ bool wasGrounded = Grounded;
  int count=Body.GetContacts(contacts); Grounded=false; float support=0;
  for(int i=0;i<count;i++) if(contacts[i].normal.y>.5f && Body.linearVelocity.y<=Owner.Settings.ScrollSpeed+.5f) {Grounded=true; support=Owner.Session.World.ScrollVelocity;}
- if(Grounded){extraUsed=false;jumpUsed=false;Glide.ResetAirUse();}
+ if(Grounded){
+     if(!wasGrounded && landingArmed) GameAudio.Play(GameAudio.Land);
+     landingArmed = true;
+     extraUsed=false;jumpUsed=false;Glide.ResetAirUse();
+ }
  if(Owner.Status.Frozen){
+ ResetFootsteps();
+ Glide.StopAudio();
  Owner.Input.DiscardActions();
  return;
  }
  Vector2 v=Body.linearVelocity;
  bool press=Owner.Input.TakeJump();
- if(press && ((!jumpUsed&&Grounded)||DoubleJump.Allowed(Owner,extraUsed))) {
- // Falling off a platform does not consume the first jump in Taste's budget.
+ // Walking off a platform leaves the first jump available.
+ if(press && ((!jumpUsed && !Glide.DashedThisStep) || DoubleJump.Allowed(Owner, extraUsed))) {
+ bool jumpedFromGround = Grounded;
  bool secondJump = jumpUsed;
  if(secondJump)extraUsed=true;
  jumpUsed=true;v.y=DoubleJump.JumpVelocity(Owner,secondJump)+Mathf.Max(0,support);Grounded=false;
+ landingArmed = true;
+ if(jumpedFromGround) GameAudio.Play(GameAudio.Jump);
  if(secondJump)DoubleJumped?.Invoke();
  }
  float direction=Owner.Input.Horizontal*(Owner.Status.Reversed?-1:1);
  impulse+=queued.x;v.y+=queued.y;queued=Vector2.zero;
  float walkingVelocity=direction*Owner.Settings.MoveSpeed*(Owner.Status.Grown?Owner.Settings.GrowthSlowdown:1);
  v.x=DoubleJump.DashVelocity(Owner,Owner.Input.TakeDash(),walkingVelocity)+impulse;
+ bool walking = !DoubleJump.DashedThisStep && Mathf.Approximately(impulse, 0f);
  impulse=Mathf.MoveTowards(impulse,0,Owner.Settings.KnockbackDecay*Time.fixedDeltaTime);
  Glide.ApplyMotion(Owner,ref v,Grounded,Owner.Input.TakeGlideRelease()); Body.linearVelocity=v;
+ UpdateFootsteps(walking ? walkingVelocity : 0f);
  SetSize(Owner.Status.Grown?Owner.Settings.GrowthScale:1);
+ footstepPosition = Body.position.x;
  if(Glide.DashedThisStep||DoubleJump.DashedThisStep)DashStepped?.Invoke();
  if(Owner.Input.TakeAbility())Owner.Abilities.TryActivateActive();
+ }
+ void UpdateFootsteps(float walkingVelocity)
+ {
+     if (!Grounded)
+     {
+         ResetFootsteps();
+         return;
+     }
+
+     // Measure the completed physics step so walking against a wall stays silent.
+     float distance = Mathf.Max(0f, (Body.position.x - footstepPosition) * footstepDirection);
+     distanceUntilFootstep -= distance;
+     if (distanceUntilFootstep <= 0f)
+     {
+         float distancePastFootstep = -distanceUntilFootstep;
+         distanceUntilFootstep = FootstepSpacing - distancePastFootstep % FootstepSpacing;
+         GameAudio.Play(GameAudio.Footsteps);
+     }
+
+     if (Mathf.Approximately(walkingVelocity, 0f)) ResetFootsteps();
+     else footstepDirection = Mathf.Sign(walkingVelocity);
+ }
+ void ResetFootsteps()
+ {
+     distanceUntilFootstep = FirstFootstepDistance;
+     footstepDirection = 0f;
+ }
+ void ResetMovementAudio()
+ {
+     // The first contact after placement establishes ground without a landing cue.
+     landingArmed = false;
+     ResetFootsteps();
+ }
+ void OnDisable()
+ {
+     ResetMovementAudio();
+     if (Glide) Glide.StopAudio();
  }
  internal void LockHorizontalForStare()
  {
@@ -78,6 +133,7 @@ namespace DivineSense { public sealed class PlayerMotor2D : MonoBehaviour {
      SetBodyPosition(position);
      Body.interpolation = interpolation;
      Grounded = false;
+     ResetMovementAudio();
      Glide.Cancel();
      DoubleJump.CancelDash();
      Owner.Input.ClearDashTaps();
@@ -115,5 +171,5 @@ namespace DivineSense { public sealed class PlayerMotor2D : MonoBehaviour {
  }
  return bounds.center;
  }
- public void Freeze(){Glide.Cancel();DoubleJump.CancelDash();Body.linearVelocity=Vector2.zero;Body.simulated=false;SetSize(1);}
+ public void Freeze(){ResetMovementAudio();Glide.Cancel();DoubleJump.CancelDash();Body.linearVelocity=Vector2.zero;Body.simulated=false;SetSize(1);}
 } }

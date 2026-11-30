@@ -144,7 +144,7 @@ namespace DivineSenseEditor
             camera.orthographic = true;
             camera.orthographicSize = 5.5f;
             camera.clearFlags = CameraClearFlags.SolidColor;
-            cameraObject.AddComponent<AudioListener>();
+            cameraObject.AddComponent<FMODUnity.StudioListener>();
             cameraObject.AddComponent<UniversalAdditionalCameraData>();
 
             session.World = root.gameObject.AddComponent<SceneModeController>();

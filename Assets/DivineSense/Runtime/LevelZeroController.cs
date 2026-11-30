@@ -75,9 +75,15 @@ namespace DivineSense
                 return;
 
             if (Ambro.Endpoint.y < course.FallHeight)
+            {
                 ResetAtCheckpoint(Ambro);
+                session.World.ShakeOnDeath();
+            }
             if (Sia.Endpoint.y < course.FallHeight)
+            {
                 ResetAtCheckpoint(Sia);
+                session.World.ShakeOnDeath();
+            }
 
             FollowPlayers();
             if (Area == 3)
@@ -224,7 +230,8 @@ namespace DivineSense
                 return;
 
             Vector2 artSize = backdrop.sprite.bounds.size;
-            float scale = Mathf.Max(2f * halfWidth / artSize.x, 2f * halfHeight / artSize.y);
+            float padding = 2f * SceneModeController.DeathShakeDistance;
+            float scale = Mathf.Max((2f * halfWidth + padding) / artSize.x, (2f * halfHeight + padding) / artSize.y);
             backdrop.transform.localScale = new Vector3(scale, scale, 1f);
         }
 

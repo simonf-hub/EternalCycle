@@ -30,6 +30,7 @@ namespace DivineSense
             PlayerContext[] players = Session.Registry.Players;
             players[0].Abilities.GrantBlessing(BlessingGods[first]);
             players[1].Abilities.GrantBlessing(BlessingGods[second]);
+            GameAudio.Play(GameAudio.Blessing);
             Blessed?.Invoke(players[0], BlessingGods[first]);
             Blessed?.Invoke(players[1], BlessingGods[second]);
         }

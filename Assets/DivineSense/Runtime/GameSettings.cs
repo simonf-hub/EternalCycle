@@ -13,7 +13,7 @@ public sealed class GameSettings : ScriptableObject {
  public float SightRadius=7, SoundRadius=4, SoundImpulse=16;
  public float MoveSpeed=6, JumpSpeed=12, Gravity=3, KnockbackDecay=6;
  [Min(.01f), Tooltip("Maximum descent speed in world units per second while gliding.")]
- public float GlideSpeed=.2f;
+ public float GlideSpeed=.4f;
  [Header("Glide release dash")]
  [Tooltip("Minimum upward distance travelled when releasing an active glide.")]
  [Min(0)] public float GlideDashDistance=1.5f;

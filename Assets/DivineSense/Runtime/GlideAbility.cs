@@ -11,6 +11,8 @@ namespace DivineSense
         private float charge01;
         private float dashDistance;
         private bool usedInAir;
+        private bool glideAudioRequested;
+        private FMOD.Studio.EventInstance glideAudio;
 
         public bool Available => !usedInAir;
 
@@ -64,8 +66,17 @@ namespace DivineSense
                 dashRemaining = player.Settings.GlideDashDuration;
                 chargeSeconds = charge01 = 0;
                 finishUpwardDash = false;
+                if (dashDistance > 0f && dashRemaining > 0f) GameAudio.Play(GameAudio.UpDash);
             }
-            wasGliding = !usedInAir && player.Input.Held && velocity.y < 0;
+            bool descendingWithJumpHeld = player.Input.Held && velocity.y < 0f;
+            wasGliding = !usedInAir && descendingWithJumpHeld;
+            if (!descendingWithJumpHeld || dashRemaining > 0f)
+                StopAudio();
+            else if (isActiveAndEnabled && !glideAudioRequested)
+            {
+                glideAudioRequested = true;
+                glideAudio = GameAudio.Start(GameAudio.Glide);
+            }
             if (wasGliding)
             {
                 float maxCharge = Mathf.Max(.01f, player.Settings.GlideDashChargeTime);
@@ -89,6 +100,21 @@ namespace DivineSense
         // Ground contact and starting a new life are the only reset points.
         public void ResetAirUse() { Cancel(); usedInAir = false; }
 
-        public void Cancel() { wasGliding = false; dashRemaining = 0; finishUpwardDash = false; chargeSeconds = charge01 = 0; }
+        public void Cancel()
+        {
+            StopAudio();
+            wasGliding = false;
+            dashRemaining = 0;
+            finishUpwardDash = false;
+            chargeSeconds = charge01 = 0;
+        }
+
+        internal void StopAudio()
+        {
+            glideAudioRequested = false;
+            GameAudio.Stop(ref glideAudio);
+        }
+
+        private void OnDisable() => StopAudio();
     }
 }

@@ -101,15 +101,22 @@ namespace DivineSense
             switch (screen)
             {
                 case Screen.Logo when elapsed >= LogoDuration || (elapsed > .35f && pressed):
+                    if (elapsed < LogoDuration)
+                        GameAudio.Play(GameAudio.UiClick);
                     Enter(Screen.Controls);
                     break;
                 case Screen.Controls when pressed:
+                    GameAudio.Play(GameAudio.UiClick);
                     BeginDialogue(Screen.Opening, story ? story.Opening : null);
                     break;
                 case Screen.Opening or Screen.Zeus when pressed:
+                    GameAudio.Play(GameAudio.UiClick);
                     AdvanceDialogue();
                     break;
                 case Screen.Tutorial when pressed:
+                    GameAudio.Play(GameAudio.UiClick);
+                    Finish();
+                    break;
                 case Screen.Lightning when elapsed >= LightningDuration:
                     Finish();
                     break;
@@ -238,7 +245,7 @@ namespace DivineSense
         {
             DrawBackdrop(canvas, new Color(.31f, .25f, .35f));
             Rect panel = new(canvas.x * .5f - 564f, canvas.y * .5f - 244f, 1128f, 464f);
-            DrawPanel(panel);
+            TextBoxSkin.Draw(panel);
             Label(new Rect(panel.x + 40f, panel.y + 26f, 440f, 49f), "Controls", title, Ivory);
 
             const float controlsTop = 93f;
@@ -272,8 +279,7 @@ namespace DivineSense
 
         private void DrawKey(Rect box, string text, Color accent)
         {
-            Fill(box, new Color(.22f, .17f, .25f));
-            Fill(new Rect(box.x, box.yMax - 2f, box.width, 2f), new Color(accent.r, accent.g, accent.b, .62f));
+            TextBoxSkin.Draw(box);
             Label(box, text, key, accent);
         }
 
@@ -310,7 +316,7 @@ namespace DivineSense
             }
 
             Rect panel = new(stageCenter - 520f, canvas.y - 152f, 1040f, 132f);
-            DrawPanel(panel);
+            TextBoxSkin.Draw(panel);
             if (screen == Screen.Lightning)
             {
                 float elapsed = (Time.unscaledTime - screenStartedAt) / LightningDuration;
@@ -345,7 +351,7 @@ namespace DivineSense
                 return;
 
             Rect panel = new(canvas.x * .5f - 374f, 17f, 748f, 98f);
-            DrawPanel(panel);
+            TextBoxSkin.Draw(panel);
             DrawArtwork(new Rect(panel.x + 12f, panel.y + 9f, 87f, 80f), heraTalking, HeraArtwork);
             Label(new Rect(panel.x + 105f, panel.y + 11f, panel.width - 120f, 24f), "Hera", heading, Gold);
             Label(new Rect(panel.x + 105f, panel.y + 39f, panel.width - 130f, 48f), guidance, body, Ivory);
@@ -358,15 +364,15 @@ namespace DivineSense
             float imageHeight = tutorialScreenshot
                 ? Mathf.Min(300f, imageWidth * tutorialScreenshot.height / tutorialScreenshot.width)
                 : 0f;
-            float height = 165f + imageHeight;
+            float height = 178f + imageHeight;
             Rect panel = new((canvas.x - width) * .5f, (canvas.y - height) * .5f + 30f, width, height);
-            DrawPanel(panel);
-            Label(new Rect(panel.x + 24f, panel.y + 16f, panel.width - 48f, 44f), tutorialTitle, title, Gold);
+            TextBoxSkin.Draw(panel);
+            Label(new Rect(panel.x + 24f, panel.y + 23f, panel.width - 48f, 43f), tutorialTitle, title, Gold);
             if (tutorialScreenshot)
                 DrawArtwork(new Rect(panel.x + 24f, panel.y + 66f, imageWidth, imageHeight),
                     tutorialScreenshot, FullImage);
             Label(new Rect(panel.x + 24f, panel.y + 77f + imageHeight, imageWidth, 50f), tutorialText, body, Ivory);
-            DrawPrompt(new Rect(panel.x + 20f, panel.yMax - 37f, panel.width - 40f, 28f));
+            DrawPrompt(new Rect(panel.x + 20f, panel.yMax - 50f, panel.width - 40f, 28f));
         }
 
         private void DrawObjective(Vector2 canvas)
@@ -376,7 +382,7 @@ namespace DivineSense
 
             float width = Mathf.Clamp(small.CalcSize(new GUIContent(objective)).x + 42f, 240f, 950f);
             Rect box = new(canvas.x * .5f - width * .5f, canvas.y - 58f, width, 38f);
-            DrawPanel(box);
+            TextBoxSkin.Draw(box);
             Label(box, objective, centered, Ivory);
         }
 
@@ -407,14 +413,6 @@ namespace DivineSense
 
         private static Rect ImageRegion(float x, float y, float width, float height) =>
             new(x / 2388f, y / 1668f, width / 2388f, height / 1668f);
-
-        private static void DrawPanel(Rect panel)
-        {
-            Fill(new Rect(panel.x + 3f, panel.y + 6f, panel.width, panel.height), new Color(.02f, .01f, .04f, .28f));
-            Fill(panel, Rim);
-            Fill(new Rect(panel.x + 1f, panel.y + 1f, panel.width - 2f, panel.height - 2f), Ink);
-            Fill(new Rect(panel.x, panel.y, panel.width, 2f), Gold);
-        }
 
         private static void Fill(Rect bounds, Color color)
         {

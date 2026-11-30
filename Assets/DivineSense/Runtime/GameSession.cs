@@ -1,6 +1,8 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using EternalCycle;
+using FMOD.Studio;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -14,6 +16,7 @@ namespace DivineSense
         private const string TutorialScene = "Level_0";
         private const string ArenaScene = "Level_1";
         private const string CooperativeScene = "Level_2";
+        private const float LevelZeroMusicFadeOutSeconds = 10f;
 
         public TrialLevel Trial;
         public GameSettings Settings;
@@ -21,6 +24,8 @@ namespace DivineSense
         public SceneModeController World;
         [SerializeField, Min(0f), Tooltip("Seconds from landing to crumble. Zero uses the shared settings.")]
         private float crumbleDelayOverride;
+        [SerializeField, Min(0f), Tooltip("Seconds for Level 0 gameplay music to fade in. Zero starts at full volume.")]
+        private float levelZeroMusicFadeSeconds = 3f;
 
         public MatchState State { get; private set; }
         public bool IsPlaying => State == MatchState.Playing && !tutorialSuspended;
@@ -41,6 +46,9 @@ namespace DivineSense
         private NarrativeSequence narrative;
         private ArenaResults results;
         private TrialContinueInput completionInput;
+        private EventInstance music;
+        private EventInstance ambience;
+        private Coroutine musicFade;
         private bool tutorialSuspended;
 
         private void Awake()
@@ -69,6 +77,7 @@ namespace DivineSense
             }
             else if (Trial == TrialLevel.Cooperative && State == MatchState.Finished && completionInput.Pressed())
             {
+                GameAudio.Play(GameAudio.UiClick);
                 SceneManager.LoadScene(TutorialScene);
             }
         }
@@ -77,10 +86,61 @@ namespace DivineSense
         {
             Now = 0;
             State = MatchState.Playing;
+
+            if (Trial == TrialLevel.Tutorial)
+            {
+                GameAudio.Stop(ref ambience);
+                if (music.isValid())
+                    return;
+
+                float fadeSeconds = levelZeroMusicFadeSeconds;
+                music = GameAudio.Start(GameAudio.LevelZeroMusic, fadeSeconds > 0f ? 0f : 1f);
+                if (fadeSeconds > 0f && music.isValid())
+                    musicFade = StartCoroutine(FadeMusic(0f, 1f, fadeSeconds));
+            }
+            else if (Trial == TrialLevel.Arena)
+            {
+                // Let the authored track finish even if the round or scene ends first.
+                GameAudio.Play(GameAudio.LevelOneMusic);
+            }
+        }
+
+        private IEnumerator FadeMusic(float startVolume, float targetVolume, float seconds)
+        {
+            double startedAt = Time.unscaledTimeAsDouble;
+            float progress = 0f;
+            while (progress < 1f)
+            {
+                yield return null;
+                if (!music.isValid())
+                    break;
+
+                progress = Mathf.Clamp01((float)((Time.unscaledTimeAsDouble - startedAt) / seconds));
+                music.setVolume(Mathf.SmoothStep(startVolume, targetVolume, progress));
+            }
+
+            musicFade = null;
+            if (targetVolume == 0f)
+                GameAudio.Stop(ref music);
+        }
+
+        private void FadeOutLevelZeroMusic()
+        {
+            if (!music.isValid())
+                return;
+
+            if (musicFade != null)
+                StopCoroutine(musicFade);
+
+            music.getVolume(out float startVolume);
+            musicFade = StartCoroutine(FadeMusic(startVolume, 0f, LevelZeroMusicFadeOutSeconds));
         }
 
         public void BeginCooperativeLevel(Action start)
         {
+            if (Trial == TrialLevel.Tutorial && !ambience.isValid())
+                ambience = GameAudio.Start(GameAudio.LevelZeroAmbience);
+
             if (tutorialPresentation)
                 tutorialPresentation.PlayOpening(start);
             else if (Trial == TrialLevel.Tutorial)
@@ -96,6 +156,9 @@ namespace DivineSense
 
             Result = Trial == TrialLevel.Tutorial ? "Tutorial complete" : "Trials complete";
             EndPlay();
+            if (Trial == TrialLevel.Tutorial)
+                FadeOutLevelZeroMusic();
+
             if (tutorialPresentation)
                 tutorialPresentation.PlayZeus(() => SceneManager.LoadScene(ArenaScene));
             else if (Trial == TrialLevel.Tutorial)
@@ -150,6 +213,12 @@ namespace DivineSense
             }
 
             Finished?.Invoke(Result);
+        }
+
+        private void OnDestroy()
+        {
+            GameAudio.Stop(ref music);
+            GameAudio.Stop(ref ambience);
         }
 
         private void Present(IReadOnlyList<NarrativePage> pages, Action complete, bool fadeIn = false,

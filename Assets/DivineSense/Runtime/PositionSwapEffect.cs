@@ -30,6 +30,7 @@ namespace DivineSense
             effect.pendingSwaps++;
             if (effect.pendingSwaps == 1)
                 effect.BeginWarning();
+            GameAudio.Play(GameAudio.AthenaPosition);
         }
 
         private void BeginWarning()

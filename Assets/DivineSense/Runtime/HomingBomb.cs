@@ -29,6 +29,7 @@ namespace DivineSense
             if (bomb.direction.sqrMagnitude < .01f)
                 bomb.direction = collector.Id == 0 ? Vector2.right : Vector2.left;
             bomb.AddDefaultTrail();
+            GameAudio.Play(GameAudio.AresStareCast);
         }
 
         private static HomingBomb CreateDefault(PlayerContext collector, Transform parent)
@@ -88,7 +89,10 @@ namespace DivineSense
             transform.position = position + direction * distance;
             if (!hit) return;
             if (!target.Status.ShieldedFromGodPowers)
+            {
                 target.Status.ApplyFreeze();
+                GameAudio.Play(GameAudio.AresStareHit);
+            }
             Destroy(gameObject);
         }
 

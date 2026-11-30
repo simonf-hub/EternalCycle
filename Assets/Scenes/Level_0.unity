@@ -154,7 +154,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 75fbed0f0e8f14fcb8c2ab6d5b6af598, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DivineSense.GameSession
   Trial: 1
   Settings: {fileID: 11400000, guid: 536ede43b5ce5440782b3b60eca2487b, type: 2}
@@ -171,7 +171,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a8ebcb1463a454352af71996e81a7efe, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DivineSense.SceneModeController
   Session: {fileID: 545319682}
   Camera: {fileID: 1575826999}
@@ -187,7 +187,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3488c7fb6883f45378039432212da5d5, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DivineSense.PlayerRegistry
   Players:
   - {fileID: 1544637261}
@@ -202,7 +202,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7e88407c3dd3b4d188e8f169c255bf7a, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DivineSense.MatchSetupController
   Session: {fileID: 545319682}
 --- !u!114 &545319686
@@ -215,7 +215,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6b79c1ac4dcf4ac09cd318dfd0d5f95b, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DivineSense.LevelZeroController
   backdrop: {fileID: 1575827005}
   movementDemonstration: {fileID: 2800000, guid: 98a14be399724652ae99fa9ad9000a99, type: 3}
@@ -245,7 +245,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7697c221832e4975a389b46c4b70561d, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DivineSense.LevelZeroCourse
   PlatformPrefab: {fileID: 4760417689417584438, guid: 8e3c35f02db874515a0a336f38f320ce, type: 3}
   CheckpointPrefab: {fileID: 8920725068933366648, guid: e21360e64611b4e8ab97c67ab7e5c452, type: 3}
@@ -259,7 +259,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4f0ea2f0cbf44a92aa0177c9a01ad496, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DivineSense.LevelZeroPresentation
   backdrop: {fileID: 2800000, guid: 95444e8a3bafa4d50b8b2a9abbd13138, type: 3}
   logo: {fileID: 2800000, guid: dc684c29170449adad39c92a70da81f0, type: 3}
@@ -280,7 +280,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c6e287c564844e7592f1d4de2502b154, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DivineSense.LevelZeroBlessings
   athenaIdle: {fileID: -2347945038393728737, guid: 000643a219b6d4c9fbc0b03e1593cc80, type: 3}
   zeusIdle: {fileID: 2740519507308003084, guid: 705c0c2a816a64937b4f0af7dd6e752c, type: 3}
@@ -297,7 +297,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4fc21f6c48cb4ff49d9c7f373f69c40e, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DivineSense.ArenaBlessingFlames
   athenaFlame: {fileID: 4368559712947431963, guid: 7fe7522a4afb743119c56193c506ddad, type: 3}
   zeusFlame: {fileID: 371164580621074502, guid: dd50370a6bd714bbd8efdc17cf232663, type: 3}
@@ -390,11 +390,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7286134833347637022, guid: 762a2ada5df0a4edea8640e73bd38f5e, type: 3}
       propertyPath: Session
-      value:
+      value: 
       objectReference: {fileID: 545319682}
     - target: {fileID: 7286134833347637022, guid: 762a2ada5df0a4edea8640e73bd38f5e, type: 3}
       propertyPath: Registry
-      value:
+      value: 
       objectReference: {fileID: 545319684}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -415,7 +415,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 509f2aae505ff4b0d9054f709f219f0f, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DivineSense.PlayerContext
 --- !u!1 &1575826998
 GameObject:
@@ -427,8 +427,8 @@ GameObject:
   m_Component:
   - component: {fileID: 1575827002}
   - component: {fileID: 1575826999}
-  - component: {fileID: 1575827001}
   - component: {fileID: 1575827000}
+  - component: {fileID: 1575827006}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -497,7 +497,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalCameraData
   m_RenderShadows: 1
   m_RequiresDepthTextureOption: 2
@@ -531,14 +531,6 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
---- !u!81 &1575827001
-AudioListener:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1575826998}
-  m_Enabled: 1
 --- !u!4 &1575827002
 Transform:
   m_ObjectHideFlags: 0
@@ -647,6 +639,20 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!114 &1575827006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1575826998}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 86c6556701af9e04380698b89f691b6e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FMODUnity::FMODUnity.StudioListener
+  nonRigidbodyVelocity: 0
+  attenuationObject: {fileID: 0}
 --- !u!1001 &2027146574
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -701,11 +707,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7045836619486151747, guid: 953af0b3a89f94c2c9603f210f7ab894, type: 3}
       propertyPath: Session
-      value:
+      value: 
       objectReference: {fileID: 545319682}
     - target: {fileID: 7045836619486151747, guid: 953af0b3a89f94c2c9603f210f7ab894, type: 3}
       propertyPath: Registry
-      value:
+      value: 
       objectReference: {fileID: 545319684}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -721,7 +727,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 509f2aae505ff4b0d9054f709f219f0f, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DivineSense.PlayerContext
 --- !u!4 &2027146576 stripped
 Transform:

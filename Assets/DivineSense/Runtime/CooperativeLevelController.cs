@@ -49,6 +49,9 @@ namespace DivineSense
         public Transform RightLimit;
         public Transform FallLimit;
 
+        private static readonly Color HeadingColor = new(1f, .88f, .62f);
+        private static readonly Color TextColor = new(.99f, .96f, .92f);
+
         private Checkpoint checkpoint;
         private string checkpointNotice;
         private float checkpointNoticeUntil;
@@ -77,9 +80,15 @@ namespace DivineSense
             var first = Players[0];
             var second = Players[1];
             if (first.Endpoint.y < FallLimit.position.y)
+            {
                 ResetPosition(first);
+                Session.World.ShakeOnDeath();
+            }
             if (second.Endpoint.y < FallLimit.position.y)
+            {
                 ResetPosition(second);
+                Session.World.ShakeOnDeath();
+            }
 
             foreach (var gate in RequiredGates)
                 gate.TryOpen(first, second);
@@ -176,7 +185,7 @@ namespace DivineSense
 
         private void OnGUI()
         {
-            if (Session.IsShowingNarrative || (!Session.IsPlaying && !complete))
+            if (Event.current.type != EventType.Repaint || Session.IsShowingNarrative || (!Session.IsPlaying && !complete))
                 return;
 
             InitializeStyles();
@@ -186,9 +195,11 @@ namespace DivineSense
             if (complete && Session.Trial == TrialLevel.Cooperative)
             {
                 var panel = new Rect((canvas.x - 660f) / 2f, canvas.y / 2f - 116f, 660f, 228f);
-                Fill(panel, new Color(.025f, .035f, .065f, .97f));
+                TextBoxSkin.Draw(panel);
+                GUI.color = HeadingColor;
                 GUI.Label(new Rect(panel.x + 20f, panel.y + 29f, panel.width - 40f, 70f),
                     "The trial is complete", completionStyle);
+                GUI.color = TextColor;
                 GUI.Label(new Rect(panel.x + 20f, panel.y + 127f, panel.width - 40f, 52f),
                     "Press A, Space, or Enter to return to Level 0.", centeredStyle);
             }
@@ -204,9 +215,13 @@ namespace DivineSense
 
         private void DrawStatus(Vector2 canvas)
         {
-            Fill(new Rect(0f, 0f, canvas.x, 88f), new Color(.025f, .035f, .065f, .92f));
-            GUI.Label(new Rect(22f, 9f, canvas.x - 44f, 34f), Title, titleStyle);
-            float columnWidth = (canvas.x - 60f) * .5f;
+            var panel = new Rect(18f, 9f, canvas.x - 36f, 82f);
+            TextBoxSkin.Draw(panel);
+            GUI.color = HeadingColor;
+            const float inset = 18f;
+            const float gap = 14f;
+            GUI.Label(new Rect(panel.x + inset, panel.y + 7f, panel.width - inset * 2f, 34f), Title, titleStyle);
+            float columnWidth = (panel.width - inset * 2f - gap) * .5f;
 
             for (int i = 0; i < Players.Length; i++)
             {
@@ -216,7 +231,7 @@ namespace DivineSense
                     ? $"{Mathf.CeilToInt(player.Abilities.Cooldown)}s"
                     : "Ready";
                 GUI.color = HUDController.FollowerColor(i);
-                GUI.Label(new Rect(23f + i * (columnWidth + 14f), 45f, columnWidth, 33f),
+                GUI.Label(new Rect(panel.x + inset + i * (columnWidth + gap), panel.y + 38f, columnWidth, 30f),
                     $"{LocalGamepads.ContestantName(i)} · {loadout.ActiveKind} / {loadout.MovementKind} · {ready}", bodyStyle);
             }
             GUI.color = Color.white;
@@ -235,9 +250,11 @@ namespace DivineSense
                 return;
 
             var panel = new Rect(18f, canvas.y - 105f, canvas.x - 36f, 88f);
-            Fill(panel, new Color(.025f, .035f, .065f, .93f));
-            GUI.Label(new Rect(panel.x + 16f, panel.y + 6f, panel.width - 32f, 29f), header, titleStyle);
-            GUI.Label(new Rect(panel.x + 16f, panel.y + 34f, panel.width - 32f, 46f), instructions, bodyStyle);
+            TextBoxSkin.Draw(panel);
+            GUI.color = HeadingColor;
+            GUI.Label(new Rect(panel.x + 18f, panel.y + 9f, panel.width - 36f, 29f), header, titleStyle);
+            GUI.color = TextColor;
+            GUI.Label(new Rect(panel.x + 18f, panel.y + 37f, panel.width - 36f, 43f), instructions, bodyStyle);
         }
 
         private void InitializeStyles()
@@ -245,17 +262,20 @@ namespace DivineSense
             if (titleStyle != null)
                 return;
 
-            titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold };
-            bodyStyle = new GUIStyle(GUI.skin.label) { fontSize = 18, wordWrap = true };
+            titleStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 22,
+                fontStyle = FontStyle.Bold,
+                normal = { textColor = Color.white }
+            };
+            bodyStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 18,
+                wordWrap = true,
+                normal = { textColor = Color.white }
+            };
             centeredStyle = new GUIStyle(bodyStyle) { alignment = TextAnchor.MiddleCenter };
             completionStyle = new GUIStyle(centeredStyle) { fontSize = 38, fontStyle = FontStyle.Bold };
-        }
-
-        private static void Fill(Rect area, Color color)
-        {
-            GUI.color = color;
-            GUI.DrawTexture(area, Texture2D.whiteTexture);
-            GUI.color = Color.white;
         }
     }
 }

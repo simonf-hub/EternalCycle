@@ -15,11 +15,12 @@ namespace DivineSense
         private const int ZeusArea = 4;
         private const float AcquireRadius = 2.85f;
         private const float ZeusRadius = 3.25f;
+        private const float PowerBoxOpacity = .84f;
+        private const float PlayerCardWidth = 280f;
         private static readonly GodKind[] Roster = { GodKind.Hera, GodKind.Athena, GodKind.Ares, GodKind.Zeus };
-        private static readonly Color Panel = new(.065f, .055f, .09f, .97f);
         private static readonly Color Gold = new(1f, .88f, .61f);
         private static readonly Color Text = new(.98f, .95f, .90f);
-        private static readonly Color Muted = new(.77f, .72f, .78f);
+        private static readonly Color Muted = new(.87f, .82f, .88f);
         private static readonly Color Acquired = new(.68f, .90f, .72f);
 
         private sealed class Station
@@ -105,6 +106,7 @@ namespace DivineSense
 
             player.Abilities.GrantBlessing(station.Kind);
             acquired.Add(station.Kind);
+            GameAudio.Play(GameAudio.Blessing);
             return true;
         }
 
@@ -206,7 +208,7 @@ namespace DivineSense
 
             DrawProgress(canvas);
             DrawPlayerCard(ambro, 18f, canvas.y);
-            DrawPlayerCard(sia, canvas.x - 282f, canvas.y);
+            DrawPlayerCard(sia, canvas.x - PlayerCardWidth - 18f, canvas.y);
 
             GUI.color = previousColor;
             GUI.matrix = previousMatrix;
@@ -224,32 +226,28 @@ namespace DivineSense
             bool seen = acquired.Contains(station.Kind);
             if (!ambro && !sia)
             {
-                float labelWidth = seen ? 156f : 106f;
+                float labelWidth = seen ? 176f : 118f;
                 var name = new Rect(Mathf.Clamp(x - labelWidth * .5f, 12f, canvas.x - labelWidth - 12f),
-                    y - 30f, labelWidth, 26f);
-                Fill(name, Panel, 8f);
+                    y - 38f, labelWidth, 34f);
+                TextBoxSkin.Draw(name);
                 Label(name, seen ? $"{station.Kind} · received" : station.Kind.ToString(), nameStyle, seen ? Acquired : Gold);
                 return;
             }
 
-            const float width = 292f;
-            const float height = 116f;
+            const float width = 322f;
+            const float height = 134f;
             var bubble = new Rect(Mathf.Clamp(x - width / 2f, 12f, canvas.x - width - 12f),
                 Mathf.Clamp(y - height - 13f, 74f, canvas.y - height - 88f), width, height);
-            Vector2 tail = new(Mathf.Clamp(x, bubble.xMin + 18f, bubble.xMax - 18f), bubble.yMax - 1f);
-            Matrix4x4 previousMatrix = GUI.matrix;
-            GUIUtility.RotateAroundPivot(45f, tail);
-            Fill(new Rect(tail.x - 8f, tail.y - 8f, 16f, 16f), Panel);
-            GUI.matrix = previousMatrix;
-            Fill(bubble, Panel, 12f);
+            TextBoxSkin.Draw(bubble, PowerBoxOpacity);
 
             Color accent = GodPickup.PickupColor(station.Kind);
-            Fill(new Rect(bubble.x + 14f, bubble.y + 12f, 3f, 23f), accent, 1f);
-            Label(new Rect(bubble.x + 25f, bubble.y + 9f, width - 40f, 28f),
+            GUI.DrawTexture(new Rect(bubble.x + 24f, bubble.y + 21f, 3f, 20f), Texture2D.whiteTexture,
+                ScaleMode.StretchToFill, true, 0f, accent, 0f, 1f);
+            Label(new Rect(bubble.x + 33f, bubble.y + 16f, width - (seen ? 132f : 56f), 28f),
                 GodPickup.DisplayName(station.Kind), headingStyle, Gold);
             if (seen)
-                Label(new Rect(bubble.x + width - 90f, bubble.y + 10f, 76f, 24f), "Received", acquiredStyle, Acquired);
-            Label(new Rect(bubble.x + 14f, bubble.y + 38f, width - 28f, 40f),
+                Label(new Rect(bubble.xMax - 96f, bubble.y + 18f, 73f, 24f), "Received", acquiredStyle, Acquired);
+            Label(new Rect(bubble.x + 23f, bubble.y + 45f, width - 46f, 45f),
                 Describe(station.Kind), textStyle, Text);
 
             bool ambroCanAcquire = ambro && !ambro.Abilities.Blessing.HasValue;
@@ -258,14 +256,14 @@ namespace DivineSense
                 : ambroCanAcquire ? "B / S to receive"
                 : siaCanAcquire ? "B / ↓ to receive"
                 : "Use your held blessing first";
-            Label(new Rect(bubble.x + 14f, bubble.y + 83f, width - 28f, 22f), prompt, promptStyle, Gold);
+            Label(new Rect(bubble.x + 23f, bubble.y + 92f, width - 46f, 22f), prompt, promptStyle, Gold);
         }
 
         private void DrawProgress(Vector2 canvas)
         {
-            const float width = 386f;
-            var box = new Rect((canvas.x - width) * .5f, 18f, width, 42f);
-            Fill(box, Panel, 10f);
+            const float width = 426f;
+            var box = new Rect((canvas.x - width) * .5f, 18f, width, 48f);
+            TextBoxSkin.Draw(box);
             string progress = $"Blessings acquired  {AcquiredCount}/{Roster.Length}";
             if (AllAcquired)
                 progress += "  ·  Continue together";
@@ -274,15 +272,16 @@ namespace DivineSense
 
         private void DrawPlayerCard(PlayerContext player, float x, float screenHeight)
         {
-            var box = new Rect(x, screenHeight - 74f, 264f, 56f);
-            Fill(box, Panel, 9f);
-            Label(new Rect(box.x + 13f, box.y + 5f, box.width - 26f, 22f),
-                LocalGamepads.ContestantName(player.Id), headingStyle, HUDController.FollowerColor(player.Id));
+            var box = new Rect(x, screenHeight - 82f, PlayerCardWidth, 64f);
+            TextBoxSkin.Draw(box);
+            Color playerName = Color.Lerp(HUDController.FollowerColor(player.Id), Text, .26f);
+            Label(new Rect(box.x + 23f, box.y + 9f, box.width - 46f, 22f),
+                LocalGamepads.ContestantName(player.Id), headingStyle, playerName);
 
             string status = player.Abilities.Blessing is GodKind kind
                 ? $"{GodPickup.DisplayName(kind)}  ·  B / {(player.Id == 0 ? "S" : "↓")} to cast"
                 : "No blessing held";
-            Label(new Rect(box.x + 13f, box.y + 27f, box.width - 26f, 20f), status, promptStyle, Muted);
+            Label(new Rect(box.x + 23f, box.y + 33f, box.width - 46f, 20f), status, promptStyle, Muted);
         }
 
         private static string Describe(GodKind kind) => kind switch
@@ -311,8 +310,5 @@ namespace DivineSense
             style.normal.textColor = color;
             GUI.Label(rect, value, style);
         }
-
-        private static void Fill(Rect rect, Color color, float radius = 0f) =>
-            GUI.DrawTexture(rect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, color, 0f, radius);
     }
 }

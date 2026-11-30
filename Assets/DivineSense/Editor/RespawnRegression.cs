@@ -62,7 +62,7 @@ public static class RespawnRegression
                 return;
 
             if (wrongPosition || rebirths != 1 || player.Life.State != LifeState.Alive ||
-                !session.World.Contains(player.Motor.BodyVisual.position))
+                !session.World.VisibleBounds.Contains(player.Motor.BodyVisual.position))
                 throw new InvalidOperationException("Offscreen death failed visible respawn");
             if (Mathf.Abs(rebornAt - deathAt - wait) > .1f)
                 throw new InvalidOperationException("Respawn timing did not match the arena settings");

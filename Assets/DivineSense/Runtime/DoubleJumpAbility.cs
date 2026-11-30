@@ -37,6 +37,7 @@ namespace DivineSense
                 dashRemaining = Mathf.Max(.01f, player.Settings.TasteDashDuration);
                 int direction = player.Status.Reversed ? -tapDirection : tapDirection;
                 dashVelocity = direction * player.Settings.TasteDashDistance / dashRemaining;
+                GameAudio.Play(GameAudio.ForwardDash);
             }
             DashedThisStep = dashRemaining > 0;
             if (!DashedThisStep)
