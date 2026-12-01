@@ -335,6 +335,7 @@ MonoBehaviour:
   airborneCapeSprites:
   - {fileID: 21300000, guid: 330ac8a24a2c49fdaeebda886e41023e, type: 3}
   - {fileID: 21300000, guid: 38bb1cdf87c44abea73078a7fa5c1b5f, type: 3}
+  markerBackground: {fileID: 644935044907405540, guid: f7490ec5435854353adcb02e8ce25ea7, type: 3}
 --- !u!1 &6162861355369205524
 GameObject:
   m_ObjectHideFlags: 0

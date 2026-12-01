@@ -17,6 +17,9 @@ namespace DivineSense
         [SerializeField] private SpriteRenderer cape;
         [SerializeField] private Sprite[] airborneCapeSprites;
 
+        [Header("Player Marker")]
+        [SerializeField] private Sprite markerBackground;
+
         private const float WalkFramesPerSecond = 10f;
         private const float AbilityFramesPerSecond = 8f;
         private const float CapeFramesPerSecond = 8f;
@@ -43,6 +46,7 @@ namespace DivineSense
         private Color[] _baseColors;
         private LineRenderer _chargeTrack, _chargeFill;
         private Material _chargeMaterial;
+        private Transform _playerMarker;
         private TextMesh _stareCountdown, _stareCountdownShadow;
         private int _stareSeconds;
         private readonly DashAfterimage[] _dashAfterimages = new DashAfterimage[DashAfterimageCount];
@@ -63,19 +67,21 @@ namespace DivineSense
             _chargeMaterial = new Material(Shader.Find("Sprites/Default"));
             _chargeTrack = CreateChargeLine("Glide Charge Track", .13f, 40);
             _chargeFill = CreateChargeLine("Glide Charge Fill", .085f, 41);
-            _stareCountdown = CreateStareText("Stare Countdown", transform, new Color(.4f, .9f, 1f), 51);
-            _stareCountdownShadow = CreateStareText("Shadow", _stareCountdown.transform, Color.black, 50);
+            _stareCountdown = CreateWorldText("Stare Countdown", transform, new Color(.4f, .9f, 1f), 51);
+            _stareCountdownShadow = CreateWorldText("Shadow", _stareCountdown.transform, Color.black, 50);
             _stareCountdownShadow.transform.localPosition = new Vector3(.025f, -.025f, 0f);
             _stareCountdown.gameObject.SetActive(false);
             _baseColors = new Color[Renderers.Length];
             for (int i = 0; i < Renderers.Length; i++)
                 _baseColors[i] = Renderers[i].color;
 
-            // Follow the body visual so growth, glide, and facing also affect the aura.
             if (Renderers.Length == 0) return;
             _body = Renderers[0];
             _idleSprite = _body.sprite;
             if (cape != null) _baseCapeSprite = cape.sprite;
+            _playerMarker = CreatePlayerMarker();
+
+            // Follow the body visual so growth, glide, and facing also affect the aura.
             const int layers = 6;
             _readyGlow = new SpriteRenderer[layers];
             for (int i = 0; i < layers; i++)
@@ -112,6 +118,7 @@ namespace DivineSense
             else ClearDashAfterimages();
             UpdateChargeBar(visible);
             UpdateStareCountdown(visible);
+            UpdatePlayerMarker(visible);
             if (_readyGlow == null) return;
             Color tint = Color.Lerp(_baseColors[0], Color.white, .35f);
             Vector3 center = _body.sprite.bounds.center;
@@ -296,7 +303,47 @@ namespace DivineSense
             _chargeFill.startColor = _chargeFill.endColor = color;
         }
 
-        private static TextMesh CreateStareText(string label, Transform parent, Color color, int order)
+        private Transform CreatePlayerMarker()
+        {
+            bool firstPlayer = Owner.Id == 0;
+            string label = firstPlayer ? "P1" : "P2";
+            Color accent = firstPlayer ? new Color32(255, 218, 77, 255) : new Color32(255, 97, 94, 255);
+            Color ink = new Color32(32, 25, 41, 255);
+            var marker = new GameObject(label + " Marker").transform;
+            marker.SetParent(transform, false);
+
+            AddMarkerBackground(marker, "Border", .62f, .38f, ink, 52);
+            AddMarkerBackground(marker, "Fill", .57f, .33f, accent, 53);
+            TextMesh text = CreateWorldText("Label", marker, markerBackground != null ? ink : accent, 54);
+            text.characterSize = .055f;
+            text.text = label;
+            return marker;
+        }
+
+        private void AddMarkerBackground(Transform parent, string name, float width, float height, Color color, int order)
+        {
+            var background = new GameObject(name).AddComponent<SpriteRenderer>();
+            background.transform.SetParent(parent, false);
+            background.transform.localScale = new Vector3(width, height, 1f);
+            background.sprite = markerBackground;
+            background.color = color;
+            background.sortingOrder = order;
+        }
+
+        private void UpdatePlayerMarker(bool visible)
+        {
+            if (_playerMarker == null) return;
+            _playerMarker.gameObject.SetActive(visible);
+            if (!visible) return;
+
+            float y = _body.bounds.max.y + .29f;
+            if (_stareCountdown.gameObject.activeSelf)
+                y = Mathf.Max(y, _stareCountdown.transform.position.y + .43f);
+            Vector3 position = transform.position;
+            _playerMarker.position = new Vector3(position.x, y, position.z);
+        }
+
+        private static TextMesh CreateWorldText(string label, Transform parent, Color color, int order)
         {
             var go = new GameObject(label);
             go.transform.SetParent(parent, false);
@@ -345,6 +392,7 @@ namespace DivineSense
             if (_chargeTrack != null) _chargeTrack.enabled = false;
             if (_chargeFill != null) _chargeFill.enabled = false;
             if (_stareCountdown != null) _stareCountdown.gameObject.SetActive(false);
+            if (_playerMarker != null) _playerMarker.gameObject.SetActive(false);
             if (_readyGlow != null)
                 foreach (var glow in _readyGlow)
                     if (glow != null) glow.enabled = false;

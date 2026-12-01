@@ -638,6 +638,7 @@ MonoBehaviour:
   abilitySprites:
   - {fileID: 21300000, guid: e9d1decb43eb45e5b9f2e82e5fd723ac, type: 3}
   - {fileID: 21300000, guid: 2c8a2959b27745339f325ab281b25d22, type: 3}
+  markerBackground: {fileID: 644935044907405540, guid: f7490ec5435854353adcb02e8ce25ea7, type: 3}
 --- !u!1 &9198679797410689562
 GameObject:
   m_ObjectHideFlags: 0

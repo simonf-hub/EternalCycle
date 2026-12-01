@@ -10,7 +10,7 @@ namespace DivineSense
         private const float SwipeDuration = .4f;
         private const float FadeStart = 2f;
         private const float FadeDuration = .45f;
-        private const float FollowerBarGap = 6f;
+        private const float FollowerBenchGap = 6f;
 
         [SerializeField] private Sprite athenaIdle;
         [SerializeField] private Sprite zeusIdle;
@@ -89,17 +89,17 @@ namespace DivineSense
 
         private static void DrawPortrait(SpriteRenderer portrait, int side, Rect view, Vector2 canvas, float age)
         {
-            Rect card = HUDController.PlayerCard(side, canvas);
+            Rect bench = HUDController.BenchRect(side, canvas);
             float worldPerCanvasX = view.width / canvas.x;
             float worldPerCanvasY = view.height / canvas.y;
             Bounds art = portrait.sprite.bounds;
-            float scale = card.width * worldPerCanvasX / art.size.x;
+            float scale = bench.width * worldPerCanvasX / art.size.x;
             float halfWidth = art.extents.x * scale;
             float startX = side == 0 ? view.xMin - halfWidth : view.xMax + halfWidth;
-            float endX = view.xMin + card.center.x * worldPerCanvasX;
+            float endX = view.xMin + bench.center.x * worldPerCanvasX;
             float swipe = Mathf.SmoothStep(0f, 1f, age / SwipeDuration);
             float centerX = Mathf.Lerp(startX, endX, swipe);
-            float bottom = view.yMax - (card.yMin - FollowerBarGap) * worldPerCanvasY;
+            float bottom = view.yMax - (bench.yMin - FollowerBenchGap) * worldPerCanvasY;
             float pivotOffsetX = portrait.flipX ? -art.center.x : art.center.x;
             portrait.transform.position = new Vector3(centerX - pivotOffsetX * scale,
                 bottom - art.min.y * scale, 0f);
