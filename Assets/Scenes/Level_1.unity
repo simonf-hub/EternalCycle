@@ -445,6 +445,7 @@ MonoBehaviour:
   Registry: {fileID: 1379657200}
   World: {fileID: 1379657199}
   crumbleDelayOverride: 0.5
+  showDemoEnding: 1
 --- !u!114 &1379657199
 MonoBehaviour:
   m_ObjectHideFlags: 0

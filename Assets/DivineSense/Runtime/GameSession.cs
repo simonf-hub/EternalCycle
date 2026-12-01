@@ -26,6 +26,8 @@ namespace DivineSense
         private float crumbleDelayOverride;
         [SerializeField, Min(0f), Tooltip("Seconds for Level 0 gameplay music to fade in. Zero starts at full volume.")]
         private float levelZeroMusicFadeSeconds = 3f;
+        [SerializeField, Tooltip("Show the demo scoreboard after the arena results.")]
+        private bool showDemoEnding;
 
         public MatchState State { get; private set; }
         public bool IsPlaying => State == MatchState.Playing;
@@ -73,10 +75,7 @@ namespace DivineSense
                     FinishRound();
             }
             else if (Trial == TrialLevel.Cooperative && State == MatchState.Finished && completionInput.Pressed())
-            {
-                GameAudio.Play(GameAudio.UiClick);
-                SceneManager.LoadScene(TutorialScene);
-            }
+                ReplayFromStart();
         }
 
         public void StartRound()
@@ -95,6 +94,8 @@ namespace DivineSense
                 if (fadeSeconds > 0f && music.isValid())
                     musicFade = StartCoroutine(FadeMusic(0f, 1f, fadeSeconds));
             }
+            else if (Trial == TrialLevel.Arena && showDemoEnding)
+                music = GameAudio.Start(GameAudio.LevelOneMusic);
             else if (Trial == TrialLevel.Arena)
             {
                 // Let the authored track finish even if the round or scene ends first.
@@ -177,10 +178,24 @@ namespace DivineSense
             if (Trial == TrialLevel.Arena)
             {
                 results = gameObject.AddComponent<ArenaResults>();
-                results.Play(this, () => Present(story?.AthenaTransition,
-                    () => SceneManager.LoadScene(CooperativeScene), fadeIn: true));
+                if (showDemoEnding)
+                {
+                    DemoScoreboard scoreboard = DemoScoreboard.RecordRound(ambroScore, siaScore);
+                    results.Play(this, () => gameObject.AddComponent<DemoEndingScreen>().Show(scoreboard, ReplayFromStart));
+                }
+                else
+                {
+                    results.Play(this, () => Present(story?.AthenaTransition,
+                        () => SceneManager.LoadScene(CooperativeScene), fadeIn: true));
+                }
             }
             EndPlay();
+        }
+
+        private void ReplayFromStart()
+        {
+            GameAudio.Play(GameAudio.UiClick);
+            SceneManager.LoadScene(TutorialScene);
         }
 
         private void EndPlay()
