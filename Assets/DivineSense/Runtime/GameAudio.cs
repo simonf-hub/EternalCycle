@@ -8,6 +8,7 @@ namespace DivineSense
     {
         internal const string Jump = "event:/SFX_jump";
         internal const string Land = "event:/SFX_land";
+        internal const string Death = "event:/SFX_death";
         internal const string Footsteps = "event:/SFX_footsteps";
         internal const string UpDash = "event:/SFX_upDash";
         internal const string ForwardDash = "event:/SFX_forwardDash";

@@ -28,14 +28,12 @@ namespace DivineSense
         private float levelZeroMusicFadeSeconds = 3f;
 
         public MatchState State { get; private set; }
-        public bool IsPlaying => State == MatchState.Playing && !tutorialSuspended;
+        public bool IsPlaying => State == MatchState.Playing;
         public bool IsPuzzle => Trial == TrialLevel.Tutorial || Trial == TrialLevel.Cooperative;
         public float Now { get; private set; }
         public string Result { get; private set; }
         public bool IsShowingResults => results != null && results.enabled;
-        public bool IsShowingControllerGuide => tutorialPresentation
-            ? tutorialPresentation.IsShowingControllerGuide
-            : narrative != null && narrative.enabled && narrative.IsShowingControllerGuide;
+        public bool IsShowingControllerGuide => narrative != null && narrative.enabled && narrative.IsShowingControllerGuide;
         public bool IsShowingNarrative => tutorialPresentation
             ? tutorialPresentation.IsShowingNarrative
             : narrative != null && narrative.enabled && !narrative.IsShowingControllerGuide;
@@ -49,7 +47,6 @@ namespace DivineSense
         private EventInstance music;
         private EventInstance ambience;
         private Coroutine musicFade;
-        private bool tutorialSuspended;
 
         private void Awake()
         {
@@ -144,7 +141,7 @@ namespace DivineSense
             if (tutorialPresentation)
                 tutorialPresentation.PlayOpening(start);
             else if (Trial == TrialLevel.Tutorial)
-                Present(story?.Opening, start, controllerGuide: Resources.Load<Texture2D>("Controller-Guide"));
+                Present(story?.Opening, start);
             else
                 start();
         }
@@ -165,22 +162,6 @@ namespace DivineSense
                 Present(story?.ZeusTransition, () => SceneManager.LoadScene(ArenaScene), fadeIn: true);
             else
                 completionInput.Reset();
-        }
-
-        internal void SetTutorialSuspended(bool suspended)
-        {
-            if (Trial != TrialLevel.Tutorial || State != MatchState.Playing || tutorialSuspended == suspended)
-                return;
-
-            tutorialSuspended = suspended;
-            foreach (PlayerContext player in Registry.Players)
-            {
-                player.Input.DiscardActions();
-                if (suspended)
-                    player.Motor.Freeze();
-                else
-                    player.Motor.Begin();
-            }
         }
 
         public void FinishRound()
@@ -221,8 +202,7 @@ namespace DivineSense
             GameAudio.Stop(ref ambience);
         }
 
-        private void Present(IReadOnlyList<NarrativePage> pages, Action complete, bool fadeIn = false,
-            Texture2D controllerGuide = null)
+        private void Present(IReadOnlyList<NarrativePage> pages, Action complete, bool fadeIn = false)
         {
             if (IsShowingNarrative || IsShowingControllerGuide)
                 return;
@@ -235,7 +215,7 @@ namespace DivineSense
             }
 
             narrative = gameObject.AddComponent<NarrativeSequence>();
-            narrative.Play(pages, complete, fadeIn, controllerGuide: controllerGuide);
+            narrative.Play(pages, complete, fadeIn);
         }
     }
 }

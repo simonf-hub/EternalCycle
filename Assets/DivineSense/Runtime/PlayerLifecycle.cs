@@ -13,8 +13,14 @@ namespace DivineSense { public sealed class PlayerLifecycle : MonoBehaviour {
      Owner.Motor.Freeze();
      Owner.Input.Placement(true);
      Owner.Respawn.Begin();
-     Owner.Session.World.ShakeOnDeath();
+     PlayDeathFeedback();
      Died?.Invoke();
+ }
+ internal void PlayDeathFeedback()
+ {
+     Owner.Session.World.ShakeOnDeath();
+     Owner.Input.RumbleOnDeath();
+     GameAudio.Play(GameAudio.Death);
  }
  public void CompleteRespawn(Vector2 p){if(!Owner.Session.IsPlaying||State!=LifeState.RespawnPlacement)return;Owner.Motor.Teleport(Owner.Motor.ClearPosition(p),true);State=LifeState.Alive;Owner.Motor.Begin();Owner.Input.Placement(false);Reborn?.Invoke();}
 } }

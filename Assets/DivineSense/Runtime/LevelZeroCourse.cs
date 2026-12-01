@@ -34,6 +34,7 @@ namespace DivineSense
 
         private Transform course;
         private Sprite slicedStone;
+        private LevelZeroMovementDemo movementDemo;
 
         public float FallHeight => -7.5f;
         public float LeftLimit => -5f;
@@ -77,6 +78,12 @@ namespace DivineSense
             AddFloor("High landing and terrace", movement, RiseEdge, 26f, UpperWalkwayHeight, 3.2f);
             AddCheckpoint(0, movement, .5f, LaunchHeight);
             AddGate(0, movement, FirstGateX, UpperWalkwayHeight);
+            var demonstration = CreateMarker("Movement Demo", movement, Vector2.zero).gameObject;
+            demonstration.SetActive(false);
+            movementDemo = demonstration.AddComponent<LevelZeroMovementDemo>();
+            movementDemo.Initialize(session.Registry.Players[0].Visuals, session.Registry.Players[1].Visuals,
+                new Vector2(LaunchEdge, LaunchHeight), new Vector2(LandingEdge, LandingHeight),
+                new Vector2(RiseEdge, UpperWalkwayHeight));
 
             AddFloor("Recovery floor", temporary, 26f, 41f, -.6f, .9f);
             AddCheckpoint(1, temporary, 24f, UpperWalkwayHeight);
@@ -118,11 +125,7 @@ namespace DivineSense
             gateVisuals[area].SetActive(false);
         }
 
-        public bool InMovementGap(Vector2 position) =>
-            position.x >= LaunchEdge - 1.2f && position.x <= LandingEdge + .5f && position.y > LandingHeight - .65f;
-
-        public bool InMovementRise(Vector2 position) =>
-            position.x >= RiseEdge - 3f && position.x <= RiseEdge + .65f && position.y > LandingHeight;
+        internal void SetMovementDemoVisible(bool visible) => movementDemo.gameObject.SetActive(visible);
 
         private void AddCheckpoint(int index, Transform parent, float x, float top)
         {

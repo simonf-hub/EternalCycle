@@ -109,9 +109,9 @@ namespace DivineSenseEditor
             EditorApplication.update -= PreparePlayMode;
             SessionState.SetBool(PendingKey, false);
             if (error == null)
-                Debug.Log("FINAL_CAMPAIGN_VALIDATION_OK: build order, controller guide, opening, A/left-stick/B controls, " +
-                    "tutorial movement, checkpoints, crumbles, blessings and Zeus transition, arena intro, blessings, shield and results, " +
-                    "Athena transition, co-op gates and exit, replay.");
+                Debug.Log("FINAL_CAMPAIGN_VALIDATION_OK: build order, opening dialogue, A/left-stick/B controls, Space backup, " +
+                    "movement demonstration and abilities, checkpoints, crumbles, blessings and Zeus transition, " +
+                    "arena intro, blessings, shield and results, Athena transition, co-op gates and exit, replay.");
             else
                 Debug.LogException(error);
 
@@ -126,7 +126,7 @@ namespace DivineSenseEditor
         private Gamepad first, second;
         private Keyboard keyboard;
         private double started;
-        private string milestone = "controller guide";
+        private string milestone = "opening";
         private bool finished;
 
         private IEnumerator Start()
@@ -175,10 +175,9 @@ namespace DivineSenseEditor
             TrialStory story = Resources.Load<TrialStory>("TrialStory");
             FinalCampaignValidation.Require(story, "The campaign could not load its editable TrialStory asset.");
             GameSession tutorial = CheckScene("Level_0", TrialLevel.Tutorial, playing: false);
-            foreach (object step in DismissControllerGuide(tutorial, TapAbility(first)))
+            foreach (object step in WaitForOpening(tutorial))
                 yield return step;
 
-            milestone = "opening";
             foreach (object step in AdvanceStory(tutorial, story.Opening.Count, first))
                 yield return step;
 
@@ -251,13 +250,13 @@ namespace DivineSenseEditor
             yield return new WaitUntil(() => SceneManager.GetActiveScene().name == "Level_0");
             yield return null;
             GameSession replay = CheckScene("Level_0", TrialLevel.Tutorial, playing: false);
-            foreach (object step in DismissControllerGuide(replay, TapSpace()))
+            foreach (object step in WaitForOpening(replay))
                 yield return step;
-            foreach (object step in AdvanceStory(replay, story.Opening.Count, first))
+            foreach (object step in AdvanceStory(replay, story.Opening.Count, first, useSpaceFirst: true))
                 yield return step;
-            FinalCampaignValidation.Require(replay.GetComponent<LevelZeroPresentation>().IsShowingTutorial &&
-                replay.GetComponent<LevelZeroBlessings>().AcquiredCount == 0,
-                "A replay must start with fresh movement practice and blessings.");
+            CheckMovementDemoReady(replay);
+            FinalCampaignValidation.Require(replay.GetComponent<LevelZeroBlessings>().AcquiredCount == 0,
+                "A replay must start with fresh blessings.");
         }
 
         private static void CheckArenaObstacles(GameSession arena)
@@ -419,7 +418,6 @@ namespace DivineSenseEditor
         private IEnumerable<object> ClearTutorial(GameSession session)
         {
             var course = session.GetComponent<LevelZeroCourse>();
-            var presentation = session.GetComponent<LevelZeroPresentation>();
             var blessings = session.GetComponent<LevelZeroBlessings>();
             var ambro = session.Registry.Players[0];
             var sia = session.Registry.Players[1];
@@ -427,12 +425,23 @@ namespace DivineSenseEditor
             var gate2 = FindGate(course, 2);
             var gate3 = FindGate(course, 3);
 
-            milestone = "movement lesson";
-            FinalCampaignValidation.Require(presentation.IsShowingTutorial && !session.IsPlaying && !gate1.enabled,
-                "The movement lesson must pause with the exit gate already open.");
-            foreach (object step in TapSpace())
-                yield return step;
+            milestone = "movement demonstration";
             CheckScene("Level_0", TrialLevel.Tutorial, playing: true);
+            Transform demo = CheckMovementDemoReady(session);
+            FinalCampaignValidation.Require(!gate1.enabled, "Movement practice must start with the exit gate open.");
+            Transform demoAmbro = demo.Find("Ambro Demo");
+            Transform demoSia = demo.Find("Sia Demo");
+            FinalCampaignValidation.Require(demoAmbro && demoSia &&
+                demo.GetComponentsInChildren<Collider2D>(true).Length == 0 &&
+                demo.GetComponentsInChildren<Rigidbody2D>(true).Length == 0,
+                "The movement demonstration must contain both characters without physics components.");
+            Vector3 ambroStart = demoAmbro.position;
+            Vector3 siaStart = demoSia.position;
+            yield return new WaitForSecondsRealtime(.7f);
+            FinalCampaignValidation.Require(Vector3.Distance(demoAmbro.position, ambroStart) > .1f &&
+                Vector3.Distance(demoSia.position, siaStart) > .1f &&
+                IsTranslucent(demoAmbro) && IsTranslucent(demoSia),
+                "Both translucent movement demonstrations must animate during gameplay.");
 
             InputSystem.QueueStateEvent(first, new GamepadState().WithButton(GamepadButton.DpadRight));
             yield return null;
@@ -490,13 +499,11 @@ namespace DivineSenseEditor
             milestone = "temporary platform lesson";
             QueueMovement(first, right: true);
             QueueMovement(second, right: true);
-            yield return new WaitUntil(() => presentation.IsShowingTutorial);
+            yield return new WaitUntil(() => !demo.gameObject.activeInHierarchy);
             QueueMovement(first);
             QueueMovement(second);
-            FinalCampaignValidation.Require(!session.IsPlaying && gate2.enabled,
-                "The temporary-platform popup must pause gameplay before the next gate can open.");
-            foreach (object step in TapAbility(second))
-                yield return step;
+            FinalCampaignValidation.Require(session.IsPlaying && gate2.enabled,
+                "The temporary-platform area must begin in live gameplay with its exit gate closed.");
             Place(ambro, new Vector2(course.Spawn(1, 0).x, course.FallHeight - .5f));
             yield return null;
             yield return null;
@@ -596,6 +603,19 @@ namespace DivineSenseEditor
                     yield return step;
             }
         }
+
+        private static Transform CheckMovementDemoReady(GameSession session)
+        {
+            Transform demo = Array.Find(session.GetComponentsInChildren<Transform>(true),
+                child => child.name == "Movement Demo");
+            FinalCampaignValidation.Require(session.IsPlaying && demo && demo.gameObject.activeInHierarchy,
+                "Movement practice must start in live gameplay with an active background demonstration.");
+            return demo;
+        }
+
+        private static bool IsTranslucent(Transform actor) =>
+            Array.Exists(actor.GetComponentsInChildren<SpriteRenderer>(),
+                renderer => renderer.enabled && renderer.sprite && renderer.color.a > 0f && renderer.color.a < 1f);
 
         private static BoxCollider2D FindGate(LevelZeroCourse course, int area) =>
             Array.Find(course.GetComponentsInChildren<BoxCollider2D>(), collider => collider.name == $"Area {area} gate");
@@ -797,18 +817,14 @@ namespace DivineSenseEditor
             return session;
         }
 
-        private static IEnumerable<object> DismissControllerGuide(GameSession session, IEnumerable<object> continuePress)
+        private static IEnumerable<object> WaitForOpening(GameSession session)
         {
-            yield return new WaitUntil(() => session.IsShowingControllerGuide);
-            FinalCampaignValidation.Require(!session.IsShowingNarrative && !session.IsPlaying,
-                "The controls guide must appear before the opening story.");
-            foreach (object step in continuePress)
-                yield return step;
-            FinalCampaignValidation.Require(!session.IsShowingControllerGuide && session.IsShowingNarrative &&
-                !session.IsPlaying, "Continue must close the controls guide and start the opening story.");
+            yield return new WaitUntil(() => session.IsShowingNarrative || session.IsShowingControllerGuide || session.IsPlaying);
+            FinalCampaignValidation.Require(session.IsShowingNarrative && !session.IsShowingControllerGuide &&
+                !session.IsPlaying, "The opening story must follow the logo directly and complete before gameplay.");
         }
 
-        private IEnumerable<object> AdvanceStory(GameSession session, int pageCount, Gamepad pad)
+        private IEnumerable<object> AdvanceStory(GameSession session, int pageCount, Gamepad pad, bool useSpaceFirst = false)
         {
             FinalCampaignValidation.Require(pageCount > 0, $"No narrative pages configured for {milestone}.");
             bool tutorial = session.Trial == TrialLevel.Tutorial;
@@ -816,7 +832,10 @@ namespace DivineSenseEditor
             {
                 FinalCampaignValidation.Require(session && session.IsShowingNarrative,
                     $"Narrative ended before page {i + 1} at {milestone}.");
-                foreach (object step in tutorial ? TapAbility(pad) : TapA(pad))
+                IEnumerable<object> continuePress = tutorial ? TapAbility(pad) : TapA(pad);
+                if (i == 0 && useSpaceFirst)
+                    continuePress = TapSpace();
+                foreach (object step in continuePress)
                     yield return step;
             }
             if (tutorial && session && session.State == MatchState.Finished)

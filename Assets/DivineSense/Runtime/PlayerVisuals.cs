@@ -55,6 +55,21 @@ namespace DivineSense
         private float _lastDashStepAt = float.NegativeInfinity;
         private Vector3 _lastDashAfterimagePosition;
 
+        internal SpriteRenderer BodyRenderer => Renderers[0];
+        internal SpriteRenderer CapeRenderer => cape;
+        internal Sprite JumpSprite(Sprite idle) => jumpSprite != null ? jumpSprite : idle;
+        internal Sprite WalkSprite(float seconds, Sprite idle) =>
+            AnimationFrame(walkSprites, seconds, WalkFramesPerSecond, idle);
+        internal Sprite AirborneCapeSprite(float seconds, Sprite idle) =>
+            AnimationFrame(airborneCapeSprites, seconds, CapeFramesPerSecond, idle);
+
+        private static Sprite AnimationFrame(Sprite[] frames, float seconds, float framesPerSecond, Sprite idle)
+        {
+            if (frames == null || frames.Length == 0) return idle;
+            Sprite frame = frames[Mathf.FloorToInt(seconds * framesPerSecond) % frames.Length];
+            return frame != null ? frame : idle;
+        }
+
         private void OnEnable()
         {
             Owner.Abilities.Cast += StartCastAnimation;
@@ -76,7 +91,7 @@ namespace DivineSense
                 _baseColors[i] = Renderers[i].color;
 
             if (Renderers.Length == 0) return;
-            _body = Renderers[0];
+            _body = BodyRenderer;
             _idleSprite = _body.sprite;
             if (cape != null) _baseCapeSprite = cape.sprite;
             _playerMarker = CreatePlayerMarker();
@@ -152,7 +167,7 @@ namespace DivineSense
                 _body.flipX = Owner.Status.Reversed ? direction > 0f : direction < 0f;
 
             bool grounded = Owner.Motor.Grounded;
-            Sprite pose = grounded ? _idleSprite : jumpSprite;
+            Sprite pose = grounded ? _idleSprite : JumpSprite(_idleSprite);
             int castFrame = _castStartedAt < 0f ? -1
                 : Mathf.FloorToInt((Time.time - _castStartedAt) * AbilityFramesPerSecond);
             if (castFrame >= 0 && abilitySprites != null && castFrame < abilitySprites.Length &&
@@ -164,8 +179,7 @@ namespace DivineSense
             else if (grounded && moving && walkSprites != null && walkSprites.Length > 0 &&
                 Mathf.Abs(Owner.Motor.Body.linearVelocity.x) > MovementThreshold)
             {
-                int frame = Mathf.FloorToInt(_walkTime * WalkFramesPerSecond) % walkSprites.Length;
-                _body.sprite = walkSprites[frame] != null ? walkSprites[frame] : _idleSprite;
+                _body.sprite = WalkSprite(_walkTime, _idleSprite);
                 _walkTime += Time.deltaTime;
                 return;
             }
@@ -181,9 +195,7 @@ namespace DivineSense
             cape.flipX = _body.flipX;
             if (Owner.CanAct && !Owner.Motor.Grounded && airborneCapeSprites != null && airborneCapeSprites.Length > 0)
             {
-                int frame = Mathf.FloorToInt(_capeFloatTime * CapeFramesPerSecond) % airborneCapeSprites.Length;
-                Sprite floating = airborneCapeSprites[frame];
-                cape.sprite = floating != null ? floating : _baseCapeSprite;
+                cape.sprite = AirborneCapeSprite(_capeFloatTime, _baseCapeSprite);
                 _capeFloatTime += Time.deltaTime;
                 return;
             }

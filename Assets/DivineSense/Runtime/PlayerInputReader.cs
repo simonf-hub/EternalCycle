@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using EternalCycle;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Haptics;
 namespace DivineSense { public sealed class PlayerInputReader : MonoBehaviour {
  public PlayerContext Owner;
  InputActionMap gameplay,respawn;
@@ -11,6 +12,9 @@ namespace DivineSense { public sealed class PlayerInputReader : MonoBehaviour {
  InputAction Ability=>gameplay.FindAction("Ability",true);
  InputAction MarkerAction=>respawn.FindAction("MoveMarker",true);
  LocalController assignedPad; Keyboard assignedKeyboard;
+ const float DeathRumbleDuration = .28f;
+ IDualMotorRumble deathRumble;
+ double deathRumbleEndsAt;
  bool jumpPending,abilityPending,glideReleasePending,requireRelease=true;
  const float DashPressThreshold = .65f, DashReleaseThreshold = .3f;
  int heldDashDirection, lastDashTap, pendingDashDirection;
@@ -44,6 +48,8 @@ namespace DivineSense { public sealed class PlayerInputReader : MonoBehaviour {
  void DeviceChanged(InputDevice device,InputDeviceChange change){RefreshDevices();}
  void RefreshDevices(){
  assignedPad=LocalGamepads.ForPlayer(Owner.Id);assignedKeyboard=Keyboard.current;
+ if (deathRumble != null && !ReferenceEquals(deathRumble, assignedPad?.Device))
+     StopDeathRumble();
  var devices=new List<InputDevice>();
  if(assignedKeyboard!=null)devices.Add(assignedKeyboard);
  if(assignedPad!=null)devices.Add(assignedPad.Device);
@@ -53,6 +59,8 @@ namespace DivineSense { public sealed class PlayerInputReader : MonoBehaviour {
  }
  void Update() {
  if(assignedPad!=LocalGamepads.ForPlayer(Owner.Id)||assignedKeyboard!=Keyboard.current)RefreshDevices();
+ if (deathRumble != null && Time.unscaledTimeAsDouble >= deathRumbleEndsAt)
+     StopDeathRumble();
  if(!Owner.CanAct)return;
  if(Owner.Status.Frozen){DiscardActions();return;}
  if(requireRelease) { if(!Jump.IsPressed()&&!Ability.IsPressed())requireRelease=false; return; }
@@ -108,5 +116,30 @@ namespace DivineSense { public sealed class PlayerInputReader : MonoBehaviour {
  public bool TakeJump(){bool v=jumpPending;jumpPending=false;return v;}
  public bool TakeAbility(){bool v=abilityPending;abilityPending=false;return v;}
  public void Placement(bool value) {ClearDashTaps();jumpPending=abilityPending=glideReleasePending=false;requireRelease=true; if(value){gameplay.Disable();respawn.Enable();}else{respawn.Disable();gameplay.Enable();}}
+
+ internal void RumbleOnDeath()
+ {
+     if (!isActiveAndEnabled || assignedPad?.Device is not IDualMotorRumble rumble)
+         return;
+
+     deathRumble = rumble;
+     deathRumbleEndsAt = Time.unscaledTimeAsDouble + DeathRumbleDuration;
+     rumble.SetMotorSpeeds(.75f, .4f);
+ }
+
+ void StopDeathRumble()
+ {
+     var rumble = deathRumble;
+     deathRumble = null;
+     rumble?.SetMotorSpeeds(0f, 0f);
+ }
+
+ void OnApplicationFocus(bool focused)
+ {
+     if (!focused)
+         StopDeathRumble();
+ }
+
+ void OnDisable() => StopDeathRumble();
  void OnDestroy(){InputSystem.onDeviceChange-=DeviceChanged;gameplay?.Dispose();respawn?.Dispose();}
 } }

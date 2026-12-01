@@ -82,12 +82,12 @@ namespace DivineSense
             if (first.Endpoint.y < FallLimit.position.y)
             {
                 ResetPosition(first);
-                Session.World.ShakeOnDeath();
+                first.Life.PlayDeathFeedback();
             }
             if (second.Endpoint.y < FallLimit.position.y)
             {
                 ResetPosition(second);
-                Session.World.ShakeOnDeath();
+                second.Life.PlayDeathFeedback();
             }
 
             foreach (var gate in RequiredGates)

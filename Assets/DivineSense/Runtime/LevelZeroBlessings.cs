@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using EternalCycle;
 using MicroSense;
 using UnityEngine;
 
@@ -16,7 +15,6 @@ namespace DivineSense
         private const float AcquireRadius = 2.85f;
         private const float ZeusRadius = 3.25f;
         private const float PowerBoxOpacity = .84f;
-        private const float PlayerCardWidth = 280f;
         private static readonly GodKind[] Roster = { GodKind.Hera, GodKind.Athena, GodKind.Ares, GodKind.Zeus };
         private static readonly Color Gold = new(1f, .88f, .61f);
         private static readonly Color Text = new(.98f, .95f, .90f);
@@ -207,8 +205,6 @@ namespace DivineSense
                 DrawStation(station, station == ambroStation ? ambro : null, station == siaStation ? sia : null, canvas);
 
             DrawProgress(canvas);
-            DrawPlayerCard(ambro, 18f, canvas.y);
-            DrawPlayerCard(sia, canvas.x - PlayerCardWidth - 18f, canvas.y);
 
             GUI.color = previousColor;
             GUI.matrix = previousMatrix;
@@ -250,12 +246,8 @@ namespace DivineSense
             Label(new Rect(bubble.x + 23f, bubble.y + 45f, width - 46f, 45f),
                 Describe(station.Kind), textStyle, Text);
 
-            bool ambroCanAcquire = ambro && !ambro.Abilities.Blessing.HasValue;
-            bool siaCanAcquire = sia && !sia.Abilities.Blessing.HasValue;
-            string prompt = ambroCanAcquire && siaCanAcquire ? "B / S / ↓ to receive"
-                : ambroCanAcquire ? "B / S to receive"
-                : siaCanAcquire ? "B / ↓ to receive"
-                : "Use your held blessing first";
+            bool canReceive = (ambro && !ambro.Abilities.Blessing.HasValue) || (sia && !sia.Abilities.Blessing.HasValue);
+            string prompt = canReceive ? "Press B to receive" : "Use your held blessing first";
             Label(new Rect(bubble.x + 23f, bubble.y + 92f, width - 46f, 22f), prompt, promptStyle, Gold);
         }
 
@@ -268,20 +260,6 @@ namespace DivineSense
             if (AllAcquired)
                 progress += "  ·  Continue together";
             Label(box, progress, progressStyle, AllAcquired ? Acquired : Gold);
-        }
-
-        private void DrawPlayerCard(PlayerContext player, float x, float screenHeight)
-        {
-            var box = new Rect(x, screenHeight - 82f, PlayerCardWidth, 64f);
-            TextBoxSkin.Draw(box);
-            Color playerName = Color.Lerp(HUDController.FollowerColor(player.Id), Text, .26f);
-            Label(new Rect(box.x + 23f, box.y + 9f, box.width - 46f, 22f),
-                LocalGamepads.ContestantName(player.Id), headingStyle, playerName);
-
-            string status = player.Abilities.Blessing is GodKind kind
-                ? $"{GodPickup.DisplayName(kind)}  ·  B / {(player.Id == 0 ? "S" : "↓")} to cast"
-                : "No blessing held";
-            Label(new Rect(box.x + 23f, box.y + 33f, box.width - 46f, 20f), status, promptStyle, Muted);
         }
 
         private static string Describe(GodKind kind) => kind switch

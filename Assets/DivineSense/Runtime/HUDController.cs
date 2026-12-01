@@ -30,6 +30,7 @@ namespace DivineSense
         private const float OffscreenArrowInset = 16f;
         private const float OffscreenArrowRadius = 12f;
         private const float OffscreenArrowSeparation = 28f;
+        private const float ArenaObjectiveDuration = 3f;
 
         private static readonly Color DividerColor = new(.81f, .60f, .33f, .58f);
         private static readonly Color TextColor = new(.99f, .96f, .92f);
@@ -48,7 +49,7 @@ namespace DivineSense
         private readonly float[,] seatArrivalEnds = new float[2, SeatLimit];
         private readonly float[] crowdLossEnds = new float[2];
         private readonly float[] blessingGrantedAt = new float[2];
-        private GUIStyle status, mode, roundTime, clockLabel, clockValue, abilityPrompt;
+        private GUIStyle status, mode, roundTime, clockLabel, clockValue, abilityPrompt, arenaObjective;
         private Texture2D blessingArc;
         private (float Step, float Coverage)[] blessingArcSamples;
         private Color32[] blessingArcPixels;
@@ -84,7 +85,8 @@ namespace DivineSense
         {
             foreach (PlayerContext player in Session.Registry.Players)
             {
-                player.Score.Changed += RecordFollowerChange;
+                if (Session.Trial == TrialLevel.Arena)
+                    player.Score.Changed += RecordFollowerChange;
                 player.Abilities.BlessingGranted += RecordBlessingGrant;
             }
         }
@@ -95,7 +97,7 @@ namespace DivineSense
             foreach (PlayerContext player in Session.Registry.Players)
             {
                 if (!player) continue;
-                if (player.Score) player.Score.Changed -= RecordFollowerChange;
+                if (Session.Trial == TrialLevel.Arena && player.Score) player.Score.Changed -= RecordFollowerChange;
                 if (player.Abilities) player.Abilities.BlessingGranted -= RecordBlessingGrant;
             }
         }
@@ -132,16 +134,45 @@ namespace DivineSense
             InitializeStyles();
             Matrix4x4 previousMatrix = ResponsiveGui.ApplyScale(out Vector2 canvas);
             Color previousColor = GUI.color;
-            float blessingProgress = BlessingProgress();
-            Rect clock = new(canvas.x * .5f - 145f, 14f, 290f, 82f);
+            PlayerContext[] players = Session.Registry.Players;
 
-            DrawPlayer(Session.Registry.Players[0], canvas, blessingProgress);
-            DrawClocks(clock);
-            DrawPlayer(Session.Registry.Players[1], canvas, blessingProgress);
-            DrawOffscreenPlayers(canvas, clock);
+            if (Session.Trial == TrialLevel.Arena)
+            {
+                float blessingProgress = BlessingProgress();
+                Rect clock = new(canvas.x * .5f - 145f, 14f, 290f, 82f);
+                DrawPlayer(players[0], canvas, blessingProgress);
+                DrawClocks(clock);
+                DrawPlayer(players[1], canvas, blessingProgress);
+                DrawOffscreenPlayers(canvas, clock);
+                DrawArenaObjective(canvas);
+            }
+            else
+            {
+                float now = Time.unscaledTime;
+                foreach (PlayerContext player in players)
+                    DrawAbility(player, AbilityRect(player.Id, canvas), FollowerColor(player.Id), 0f, now);
+            }
 
             GUI.color = previousColor;
             GUI.matrix = previousMatrix;
+        }
+
+        private void DrawArenaObjective(Vector2 canvas)
+        {
+            if (Session.Now >= ArenaObjectiveDuration)
+                return;
+
+            const string text = "Collect gems to gain followers";
+            float opacity = 1f - Session.Now / ArenaObjectiveDuration;
+            Color outline = HudShadow;
+            outline.a = opacity;
+            Color gold = GemColor;
+            gold.a = opacity;
+            DrawLabel(new Rect(new Vector2(-2f, 0f), canvas), text, arenaObjective, outline);
+            DrawLabel(new Rect(new Vector2(2f, 0f), canvas), text, arenaObjective, outline);
+            DrawLabel(new Rect(new Vector2(0f, -2f), canvas), text, arenaObjective, outline);
+            DrawLabel(new Rect(new Vector2(0f, 2f), canvas), text, arenaObjective, outline);
+            DrawLabel(new Rect(Vector2.zero, canvas), text, arenaObjective, gold);
         }
 
         private void DrawOffscreenPlayers(Vector2 canvas, Rect clock)
@@ -513,6 +544,7 @@ namespace DivineSense
             clockLabel = LabelStyle(11, FontStyle.Bold);
             clockValue = LabelStyle(17, FontStyle.Bold, TextAnchor.MiddleRight);
             abilityPrompt = LabelStyle(12, FontStyle.Bold, TextAnchor.MiddleCenter);
+            arenaObjective = LabelStyle(46, FontStyle.Bold, TextAnchor.MiddleCenter);
         }
 
         private static GUIStyle LabelStyle(int size, FontStyle weight = FontStyle.Normal,

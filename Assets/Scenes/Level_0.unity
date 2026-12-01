@@ -137,6 +137,7 @@ GameObject:
   - component: {fileID: 545319690}
   - component: {fileID: 545319691}
   - component: {fileID: 545319685}
+  - component: {fileID: 545319692}
   m_Layer: 0
   m_Name: Trial
   m_TagString: Untagged
@@ -218,8 +219,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DivineSense.LevelZeroController
   backdrop: {fileID: 1575827005}
-  movementDemonstration: {fileID: 2800000, guid: 98a14be399724652ae99fa9ad9000a99, type: 3}
-  platformDemonstration: {fileID: 2800000, guid: 5c3a63f8423245b9b93c7e65d69d7e07, type: 3}
 --- !u!4 &545319687
 Transform:
   m_ObjectHideFlags: 0
@@ -303,6 +302,25 @@ MonoBehaviour:
   zeusFlame: {fileID: 371164580621074502, guid: dd50370a6bd714bbd8efdc17cf232663, type: 3}
   heraFlame: {fileID: 8158245364879809829, guid: 3ec7ebf5dafe0473c87dbc4eb316f730, type: 3}
   aresFlame: {fileID: 9143358260087308129, guid: 05de40293f3214a0caa11c8bcc3e3bd7, type: 3}
+--- !u!114 &545319692
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 545319681}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2396b8e0e0bf44156bd859ad778c4658, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DivineSense.HUDController
+  Session: {fileID: 545319682}
+  Gods: {fileID: 0}
+  followerSilhouette: {fileID: 0}
+  athenaIcon: {fileID: -1294747266686745281, guid: 7fe7522a4afb743119c56193c506ddad, type: 3}
+  zeusIcon: {fileID: -604612866693782809, guid: dd50370a6bd714bbd8efdc17cf232663, type: 3}
+  heraIcon: {fileID: 8871577004621015137, guid: 3ec7ebf5dafe0473c87dbc4eb316f730, type: 3}
+  aresIcon: {fileID: 3405573448512326692, guid: 05de40293f3214a0caa11c8bcc3e3bd7, type: 3}
 --- !u!1 &717059983
 GameObject:
   m_ObjectHideFlags: 0
