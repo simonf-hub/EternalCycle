@@ -82,6 +82,8 @@ namespace DivineSense
             {
                 course.OpenGate(Area);
                 gateOpened = true;
+                if (Area == 0)
+                    presentation.SetGuidance("The gate is open. Meet at the next checkpoint.");
             }
 
             int nextArea = Area + 1;
@@ -91,6 +93,7 @@ namespace DivineSense
 
         private bool LessonComplete() => Area switch
         {
+            0 => course.MovementGemCollected,
             1 => course.CrumbledCount == course.CrumbleCount,
             2 => blessings.AllAcquired,
             _ => false
@@ -102,19 +105,16 @@ namespace DivineSense
             gateOpened = false;
             blessings.SetArea(area + 1);
             course.SetMovementDemoVisible(area == 0);
+            course.SetDashInstructionsVisible(area == 1);
             presentation.ClearGuidance();
 
             switch (area)
             {
                 case 0:
-                    course.OpenGate(area);
-                    gateOpened = true;
+                    presentation.SetGuidance("Collect the gem over the gap to unlock the next area.");
                     break;
                 case 1:
                     presentation.SetGuidance("Land on each orange platform and move before it falls.");
-                    ResetAtCheckpoint(Ambro);
-                    ResetAtCheckpoint(Sia);
-                    FollowPlayers();
                     break;
                 case 3:
                     presentation.SetObjective("Approach Zeus together");

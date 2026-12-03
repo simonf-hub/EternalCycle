@@ -31,14 +31,18 @@ namespace DivineSense
 
         private void ShowBlessing(PlayerContext player, GodKind kind)
         {
-            Sprite sprite = kind switch
+            // Match the flame artwork, whose colors are baked into the sprites.
+            (Sprite sprite, string word, Color32 color) = kind switch
             {
-                GodKind.Athena => athenaFlame,
-                GodKind.Zeus => zeusFlame,
-                GodKind.Hera => heraFlame,
-                GodKind.Ares => aresFlame,
-                _ => null
+                GodKind.Athena => (athenaFlame, "swap", new Color32(255, 225, 125, 255)),
+                GodKind.Zeus => (zeusFlame, "shield", new Color32(153, 213, 217, 255)),
+                GodKind.Hera => (heraFlame, "drag", new Color32(236, 165, 160, 255)),
+                GodKind.Ares => (aresFlame, "freeze", new Color32(204, 173, 192, 255)),
+                _ => default
             };
+            if (word == null) return;
+
+            player.Visuals.ShowBlessingLabel(word, color);
             if (!sprite) return;
 
             FlameBurst burst = bursts[player.Id] ??= new FlameBurst(transform, player);

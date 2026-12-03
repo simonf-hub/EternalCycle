@@ -8,6 +8,10 @@ namespace DivineSense
         [SerializeField] private Transform gemVisual;
         private bool claimed;
 
+        internal event System.Action Collected;
+
+        internal void ScaleVisual(float multiplier) => gemVisual.localScale *= multiplier;
+
         private void Start()
         {
             if (!gemVisual) return;
@@ -28,6 +32,7 @@ namespace DivineSense
 
             claimed = true;
             player.Score.Add(player.Settings.FollowerPickupValue);
+            Collected?.Invoke();
             Destroy(gameObject);
         }
     }

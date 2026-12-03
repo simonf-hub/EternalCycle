@@ -428,7 +428,9 @@ namespace DivineSenseEditor
             milestone = "movement demonstration";
             CheckScene("Level_0", TrialLevel.Tutorial, playing: true);
             Transform demo = CheckMovementDemoReady(session);
-            FinalCampaignValidation.Require(!gate1.enabled, "Movement practice must start with the exit gate open.");
+            var gem = course.GetComponentInChildren<FollowerCollectible>();
+            FinalCampaignValidation.Require(gate1.enabled && gem && gem.Session == session,
+                "Movement practice must start with the exit gate locked and a gem to unlock it.");
             Transform demoAmbro = demo.Find("Ambro Demo");
             Transform demoSia = demo.Find("Sia Demo");
             FinalCampaignValidation.Require(demoAmbro && demoSia &&
@@ -460,6 +462,8 @@ namespace DivineSenseEditor
             yield return new WaitUntil(() => ambro.Endpoint.x > 11f);
             QueueMovement(first);
             yield return null;
+            FinalCampaignValidation.Require(!gem && !gate1.enabled,
+                "Collecting the gem during the glide over the gap must open the gate for both mortals.");
 
             milestone = "Ambro up-dash";
             Place(ambro, new Vector2(12.25f, -1.71f));
@@ -470,7 +474,7 @@ namespace DivineSenseEditor
             yield return new WaitUntil(() => ambro.Endpoint.x > 18f);
             QueueMovement(first);
             yield return null;
-            FinalCampaignValidation.Require(!gate1.enabled, "The exit gate must stay open before Sia uses her abilities.");
+            FinalCampaignValidation.Require(!gate1.enabled, "The exit gate must stay open after the gem is collected.");
 
             milestone = "Sia forward dash";
             Place(sia, new Vector2(4.18f, course.Spawn(0, 1).y));
@@ -499,9 +503,15 @@ namespace DivineSenseEditor
             milestone = "temporary platform lesson";
             QueueMovement(first, right: true);
             QueueMovement(second, right: true);
+            yield return new WaitUntil(() => course.EnteredArea(1, ambro) && course.EnteredArea(1, sia));
+            float ambroEntryX = ambro.Endpoint.x;
+            float siaEntryX = sia.Endpoint.x;
             yield return new WaitUntil(() => !demo.gameObject.activeInHierarchy);
             QueueMovement(first);
             QueueMovement(second);
+            FinalCampaignValidation.Require(Mathf.Abs(ambro.Endpoint.x - ambroEntryX) < .75f &&
+                Mathf.Abs(sia.Endpoint.x - siaEntryX) < .75f,
+                "Activating the next checkpoint must not move either mortal to its spawn point.");
             FinalCampaignValidation.Require(session.IsPlaying && gate2.enabled,
                 "The temporary-platform area must begin in live gameplay with its exit gate closed.");
             Place(ambro, new Vector2(course.Spawn(1, 0).x, course.FallHeight - .5f));
@@ -572,8 +582,12 @@ namespace DivineSenseEditor
         {
             var ambro = session.Registry.Players[0];
             var sia = session.Registry.Players[1];
-            var kinds = new[] { GodKind.Hera, GodKind.Athena, GodKind.Ares, GodKind.Zeus };
-            foreach (GodKind kind in kinds)
+            var blessingsAndLabels = new[]
+            {
+                (GodKind.Hera, "drag"), (GodKind.Athena, "swap"),
+                (GodKind.Ares, "freeze"), (GodKind.Zeus, "shield")
+            };
+            foreach (var (kind, word) in blessingsAndLabels)
             {
                 var portrait = blessings.transform.Find(kind.ToString()).GetComponent<SpriteRenderer>();
                 FinalCampaignValidation.Require(portrait.sprite && portrait.gameObject.activeInHierarchy,
@@ -589,6 +603,11 @@ namespace DivineSenseEditor
                     yield return step;
                 FinalCampaignValidation.Require(blessings.AcquiredCount == count + 1 && learner.Abilities.Blessing == kind,
                     $"B must receive {kind}'s blessing while nearby with an empty slot.");
+                var label = learner.transform.Find("Blessing Label")?.GetComponent<TextMesh>();
+                FinalCampaignValidation.Require(label && label.gameObject.activeInHierarchy && label.text == word &&
+                    Mathf.Abs(label.transform.position.x - learner.transform.position.x) < .05f &&
+                    label.transform.position.y < learner.Visuals.Renderers[0].bounds.min.y,
+                    $"Receiving {kind}'s blessing must show '{word}' directly below the mortal.");
 
                 if (kind != GodKind.Hera && kind != GodKind.Athena)
                     continue;

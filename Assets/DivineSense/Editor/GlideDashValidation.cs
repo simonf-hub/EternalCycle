@@ -159,7 +159,7 @@ namespace DivineSenseEditor {
     case 3:
      v=Vector2.down*4;player.Motor.Glide.ApplyMotion(player,ref v,false,false);
      Check(!player.Motor.Glide.Available&&!player.Motor.Glide.Charging&&player.Motor.Glide.Charge01==0,"Second airborne hold must not recharge");
-     Check(Mathf.Abs(v.y-PrePhysicsGlideVelocity(player))<.01f,"Slow-fall glide should remain available after the dash");
+     Check(Mathf.Abs(v.y+4f)<.01f,"Slow-fall glide must stay unavailable until landing");
      player.Motor.Glide.Cancel();
      Check(!player.Motor.Glide.Available,"Cancelling input must not refund the airborne dash");
      player.Motor.Teleport(new Vector2(0,4),false);

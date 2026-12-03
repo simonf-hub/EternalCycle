@@ -28,6 +28,7 @@ namespace DivineSense
         private const float DashAfterimageSpacing = .28f;
         private const float DashAfterimageLifetime = .24f;
         private const float DashAfterimageOpacity = .47f;
+        private const float BlessingLabelDuration = 1.65f;
 
         private struct DashAfterimage
         {
@@ -48,6 +49,8 @@ namespace DivineSense
         private Material _chargeMaterial;
         private Transform _playerMarker;
         private TextMesh _stareCountdown, _stareCountdownShadow;
+        private TextMesh _blessingLabel, _blessingLabelShadow;
+        private float _blessingLabelStartedAt;
         private int _stareSeconds;
         private readonly DashAfterimage[] _dashAfterimages = new DashAfterimage[DashAfterimageCount];
         private Transform _dashAfterimagesRoot;
@@ -132,6 +135,7 @@ namespace DivineSense
             if (visible && Owner.CanAct) FadeDashAfterimages();
             else ClearDashAfterimages();
             UpdateChargeBar(visible);
+            UpdateBlessingLabel(visible);
             UpdateStareCountdown(visible);
             UpdatePlayerMarker(visible);
             if (_readyGlow == null) return;
@@ -372,6 +376,49 @@ namespace DivineSense
             return text;
         }
 
+        internal void ShowBlessingLabel(string word, Color color)
+        {
+            if (_blessingLabel == null)
+            {
+                _blessingLabel = CreateWorldText("Blessing Label", transform, color, 56);
+                _blessingLabelShadow = CreateWorldText("Shadow", _blessingLabel.transform, Color.black, 55);
+                _blessingLabelShadow.transform.localPosition = new Vector3(.028f, -.026f, 0f);
+                _blessingLabel.characterSize = _blessingLabelShadow.characterSize = .055f;
+            }
+
+            _blessingLabel.text = _blessingLabelShadow.text = word;
+            _blessingLabel.color = color;
+            _blessingLabelStartedAt = Owner.Session.Now;
+            _blessingLabel.gameObject.SetActive(true);
+        }
+
+        private void UpdateBlessingLabel(bool visible)
+        {
+            if (_blessingLabel == null || !_blessingLabel.gameObject.activeSelf) return;
+
+            float age = Owner.Session.Now - _blessingLabelStartedAt;
+            if (!visible || !Owner.CanAct || _body == null || age >= BlessingLabelDuration)
+            {
+                _blessingLabel.gameObject.SetActive(false);
+                return;
+            }
+
+            float y = _body.bounds.min.y - .19f;
+            if (_chargeTrack.enabled)
+                y = Mathf.Min(y, _chargeTrack.GetPosition(0).y - .25f);
+            Vector3 position = transform.position;
+            _blessingLabel.transform.position = new Vector3(position.x, y, position.z);
+
+            float pop = Mathf.Clamp01(age / .24f);
+            float scale = Mathf.Lerp(.82f, 1f, pop) + .24f * Mathf.Sin(pop * Mathf.PI);
+            _blessingLabel.transform.localScale = Vector3.one * scale;
+            float opacity = 1f - Mathf.InverseLerp(BlessingLabelDuration - .4f, BlessingLabelDuration, age);
+            Color color = _blessingLabel.color;
+            color.a = opacity;
+            _blessingLabel.color = color;
+            _blessingLabelShadow.color = new Color(0f, 0f, 0f, .9f * opacity);
+        }
+
         private void UpdateStareCountdown(bool visible)
         {
             int seconds = visible ? Mathf.CeilToInt(Owner.Status.FreezeRemaining) : 0;
@@ -404,6 +451,7 @@ namespace DivineSense
             if (_chargeTrack != null) _chargeTrack.enabled = false;
             if (_chargeFill != null) _chargeFill.enabled = false;
             if (_stareCountdown != null) _stareCountdown.gameObject.SetActive(false);
+            if (_blessingLabel != null) _blessingLabel.gameObject.SetActive(false);
             if (_playerMarker != null) _playerMarker.gameObject.SetActive(false);
             if (_readyGlow != null)
                 foreach (var glow in _readyGlow)

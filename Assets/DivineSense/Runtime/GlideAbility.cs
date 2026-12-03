@@ -27,7 +27,7 @@ namespace DivineSense
 
         public float Limit(PlayerContext player, float velocity)
         {
-            if (player.EquippedLoadout.MovementKind != MovementKind.Touch || !player.Input.Held || velocity >= 0f)
+            if (!Available || player.EquippedLoadout.MovementKind != MovementKind.Touch || !player.Input.Held || velocity >= 0f)
                 return velocity;
 
             // Physics adds gravity after the motor runs, so set the cap for the resulting fall speed.
@@ -68,9 +68,8 @@ namespace DivineSense
                 finishUpwardDash = false;
                 if (dashDistance > 0f && dashRemaining > 0f) GameAudio.Play(GameAudio.UpDash);
             }
-            bool descendingWithJumpHeld = player.Input.Held && velocity.y < 0f;
-            wasGliding = !usedInAir && descendingWithJumpHeld;
-            if (!descendingWithJumpHeld || dashRemaining > 0f)
+            wasGliding = Available && player.Input.Held && velocity.y < 0f;
+            if (!wasGliding)
                 StopAudio();
             else if (isActiveAndEnabled && !glideAudioRequested)
             {
@@ -96,7 +95,7 @@ namespace DivineSense
             finishUpwardDash = dashRemaining <= 0;
         }
 
-        // Input cancellation and midair swaps/teleports cannot refund an already-used dash.
+        // Input cancellation and midair swaps/teleports cannot restore a spent glide.
         // Ground contact and starting a new life are the only reset points.
         public void ResetAirUse() { Cancel(); usedInAir = false; }
 

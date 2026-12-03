@@ -8,6 +8,9 @@ namespace DivineSense
     {
         public GameObject PlatformPrefab;
         public GameObject CheckpointPrefab;
+        [SerializeField] private FollowerCollectible movementGemPrefab;
+        [SerializeField] private GameObject controlsInstructions;
+        [SerializeField] private GameObject dashInstructions;
 
         private const float LaunchEdge = 4f;
         private const float LandingEdge = 10.45f;
@@ -43,6 +46,7 @@ namespace DivineSense
         public float BlessingEnd => ThirdGateX;
         public Transform ZeusLocation { get; private set; }
         public int CrumbleCount { get; private set; }
+        internal bool MovementGemCollected { get; private set; }
 
         public int CrumbledCount
         {
@@ -78,6 +82,14 @@ namespace DivineSense
             AddFloor("High landing and terrace", movement, RiseEdge, 26f, UpperWalkwayHeight, 3.2f);
             AddCheckpoint(0, movement, .5f, LaunchHeight);
             AddGate(0, movement, FirstGateX, UpperWalkwayHeight);
+            var gemPosition = new Vector2((LaunchEdge + LandingEdge) * .5f, LaunchHeight + 2.9f);
+            var gem = Instantiate(movementGemPrefab, gemPosition, Quaternion.identity, movement);
+            gem.name = "Movement gem";
+            gem.transform.localScale = Vector3.one * 1.5f;
+            gem.ScaleVisual(.5f);
+            gem.Session = session;
+            gem.Collected += () => MovementGemCollected = true;
+
             var demonstration = CreateMarker("Movement Demo", movement, Vector2.zero).gameObject;
             demonstration.SetActive(false);
             movementDemo = demonstration.AddComponent<LevelZeroMovementDemo>();
@@ -125,7 +137,18 @@ namespace DivineSense
             gateVisuals[area].SetActive(false);
         }
 
-        internal void SetMovementDemoVisible(bool visible) => movementDemo.gameObject.SetActive(visible);
+        internal void SetMovementDemoVisible(bool visible)
+        {
+            movementDemo.gameObject.SetActive(visible);
+            if (controlsInstructions)
+                controlsInstructions.SetActive(visible);
+        }
+
+        internal void SetDashInstructionsVisible(bool visible)
+        {
+            if (dashInstructions)
+                dashInstructions.SetActive(visible);
+        }
 
         private void AddCheckpoint(int index, Transform parent, float x, float top)
         {
