@@ -9,8 +9,6 @@ namespace DivineSense
         public GameObject PlatformPrefab;
         public GameObject CheckpointPrefab;
         [SerializeField] private FollowerCollectible movementGemPrefab;
-        [SerializeField] private GameObject controlsInstructions;
-        [SerializeField] private GameObject dashInstructions;
 
         private const float LaunchEdge = 4f;
         private const float LandingEdge = 10.45f;
@@ -21,7 +19,8 @@ namespace DivineSense
         private const float BlessingFloorHeight = .35f;
         private const float FirstGateX = 22f;
         private const float SecondGateX = 44.5f;
-        private const float ThirdGateX = 74f;
+        private const float BlessingStationsStartX = SecondGateX + 7f; // Space for the ability sign at the entrance.
+        private const float ThirdGateX = BlessingStationsStartX + 29.5f;
 
         private static readonly Color Stone = new Color(.22f, .30f, .39f);
         private static readonly Color StoneEdge = new Color(.52f, .71f, .71f);
@@ -41,8 +40,9 @@ namespace DivineSense
 
         public float FallHeight => -7.5f;
         public float LeftLimit => -5f;
-        public float RightLimit => 90f;
+        public float RightLimit => ThirdGateX + 16f;
         public Transform BlessingHall { get; private set; }
+        internal float BlessingStationStart => BlessingStationsStartX;
         public float BlessingEnd => ThirdGateX;
         public Transform ZeusLocation { get; private set; }
         public int CrumbleCount { get; private set; }
@@ -109,8 +109,8 @@ namespace DivineSense
             BlessingHall = CreateMarker("Blessing hall entrance", blessings, new Vector2(SecondGateX, BlessingFloorHeight));
             AddGate(2, blessings, ThirdGateX, BlessingFloorHeight);
 
-            AddCheckpoint(3, zeus, 76.25f, BlessingFloorHeight);
-            ZeusLocation = CreateMarker("Zeus", zeus, new Vector2(84f, BlessingFloorHeight));
+            AddCheckpoint(3, zeus, ThirdGateX + 2.25f, BlessingFloorHeight);
+            ZeusLocation = CreateMarker("Zeus", zeus, new Vector2(ThirdGateX + 10f, BlessingFloorHeight));
             AddBarrier(movement, "Left edge", LeftLimit - .25f);
             AddBarrier(zeus, "Right edge", RightLimit + .25f);
         }
@@ -137,18 +137,7 @@ namespace DivineSense
             gateVisuals[area].SetActive(false);
         }
 
-        internal void SetMovementDemoVisible(bool visible)
-        {
-            movementDemo.gameObject.SetActive(visible);
-            if (controlsInstructions)
-                controlsInstructions.SetActive(visible);
-        }
-
-        internal void SetDashInstructionsVisible(bool visible)
-        {
-            if (dashInstructions)
-                dashInstructions.SetActive(visible);
-        }
+        internal void SetMovementDemoVisible(bool visible) => movementDemo.gameObject.SetActive(visible);
 
         private void AddCheckpoint(int index, Transform parent, float x, float top)
         {

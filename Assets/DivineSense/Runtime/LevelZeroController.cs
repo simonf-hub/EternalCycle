@@ -32,9 +32,8 @@ namespace DivineSense
 
             session.Settings.ScrollSpeed = 0f;
             course.Build(session);
-            Vector3 blessingEntrance = course.BlessingHall.position;
-            blessings.Initialize(session, blessingEntrance.x, course.BlessingEnd,
-                blessingEntrance.y, course.ZeusLocation.position);
+            blessings.Initialize(session, course.BlessingStationStart, course.BlessingEnd,
+                course.BlessingHall.position.y, course.ZeusLocation.position);
 
             ResetAtCheckpoint(Ambro);
             ResetAtCheckpoint(Sia);
@@ -105,7 +104,6 @@ namespace DivineSense
             gateOpened = false;
             blessings.SetArea(area + 1);
             course.SetMovementDemoVisible(area == 0);
-            course.SetDashInstructionsVisible(area == 1);
             presentation.ClearGuidance();
 
             switch (area)
